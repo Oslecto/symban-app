@@ -56,17 +56,29 @@ def _ident() -> str:
     ).stdout
 
 
+class GitConfigError(Exception):
+    pass
+
+
 def _refused_domains() -> tuple[str, ...]:
-    # `git config --get-all` exits 1 when the key is unset: no domains, not an error.
     result = subprocess.run(
         ["git", "config", "--get-all", CONFIG_KEY], capture_output=True, text=True
     )
+    # Exit 1 is "key unset": no domains. Any other failure (a broken config
+    # file) must not pass as "nothing refused" (K451).
+    if result.returncode not in (0, 1):
+        raise GitConfigError(result.stderr.strip())
     return tuple(line for line in result.stdout.splitlines() if line.strip())
 
 
 def main(argv: list[str]) -> int:
     strict = "--strict" in argv
-    reason = refusal(author_email(_ident()), _refused_domains())
+    try:
+        domains = _refused_domains()
+    except GitConfigError as error:
+        print(f"error: could not read {CONFIG_KEY} from git config: {error}", file=sys.stderr)
+        return 2
+    reason = refusal(author_email(_ident()), domains)
     if reason is None:
         return 0
     label = "error" if strict else "warning"

@@ -114,6 +114,15 @@ repos:
         always_run: true
         verbose: true
 
+      # K451: K447 put a work domain in a committed script and only the
+      # review caught it. Refuses staged files with a term the machine lists
+      # in its local git config (`content-check.refuse`, never in the repo).
+      - id: no-personal-content
+        name: Refuse personal names, e-mails and domains in committed files
+        entry: uv run python scripts/check_content.py
+        language: system
+        pass_filenames: true
+
       - id: block-push-to-main
         name: Block direct push to main
         entry: .githooks/pre-push
