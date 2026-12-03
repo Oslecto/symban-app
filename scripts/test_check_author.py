@@ -95,3 +95,14 @@ def test_default_only_warns() -> None:
 def test_public_email_passes_silently_even_when_strict() -> None:
     result = _run("159542310+Oslecto@users.noreply.github.com", "--strict", refuse=(WORK,))
     assert (result.returncode, result.stderr) == (0, "")
+
+
+def test_a_git_config_error_fails_instead_of_passing() -> None:
+    # K451: a broken config used to read as "no refused domains".
+    env = {**os.environ, "GIT_AUTHOR_NAME": "Dev", "GIT_AUTHOR_EMAIL": f"someone@{WORK}"}
+    env["GIT_CONFIG_COUNT"] = "1"  # no GIT_CONFIG_KEY_0: git exits 128
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--strict"], capture_output=True, text=True, env=env
+    )
+    assert result.returncode == 2
+    assert result.stderr.startswith(f"error: could not read {hook.CONFIG_KEY} from git config:")
