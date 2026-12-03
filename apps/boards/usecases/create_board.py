@@ -62,10 +62,11 @@ def execute(
     first member, whatever the visibility: a private board never starts
     with nobody able to open it. An agent's board has neither.
 
-    Over MCP (`credential` given) the board is always private, whatever
-    `data.visibility`, and its creator and first member is the person
-    behind the credential, whichever agent acts (K395.7, the owner), with no
-    team: opening it to a team or the workspace is done on its Access page. A credential with no
+    Over MCP (`credential` given) the board always opens to the workspace,
+    whatever `data.visibility` (K452; it was private, K395.7), and its
+    creator and first member is the person behind the credential, whichever
+    agent acts, with no team: making it Team or Private is done on its
+    Access page. A credential with no
     person of the workspace behind it (an agent token; a workspace token
     or OAuth connection whose person left or was deactivated, as K107 has
     it for OAuth) raises BoardNeedsAPerson and creates nothing, so no
@@ -87,8 +88,8 @@ def execute(
                 workspace_id, event_gateway.get_result(event)["board_id"]
             )
         creator = _creator(workspace_id, actor, credential)
-        visibility = data.visibility if credential is None else BoardVisibility.PRIVATE
-        team_id = team_for(visibility, data.team_id if credential is None else None)
+        visibility = data.visibility if credential is None else BoardVisibility.WORKSPACE
+        team_id = team_for(visibility, data.team_id)
         if team_id is not None:
             if creator is None:
                 raise TeamNotAvailable()

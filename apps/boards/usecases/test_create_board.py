@@ -259,10 +259,11 @@ def _members(board_id: int) -> list[int]:
 @pytest.mark.integration
 @pytest.mark.django_db
 class TestCreateBoardOverMcp:
-    """K395.7: over MCP (a credential given) the board is always private,
-    with the credential's person as its creator and first member."""
+    """Over MCP (a credential given) the board opens to the workspace
+    (K452; private since K395.7), with the credential's person as its
+    creator and first member."""
 
-    def test_a_members_connection_creates_a_private_board_with_them_as_member(
+    def test_a_members_connection_creates_a_workspace_board_with_them_as_member(
         self, workspace: "Workspace"
     ) -> None:
         person = MembershipFactory.create(workspace=workspace, role=Role.MEMBER).user
@@ -277,7 +278,7 @@ class TestCreateBoardOverMcp:
         )
 
         stored = Board.objects.get(pk=board.pk)
-        assert (stored.visibility, stored.created_by_id) == (BoardVisibility.PRIVATE, person.pk)
+        assert (stored.visibility, stored.created_by_id) == (BoardVisibility.WORKSPACE, person.pk)
         assert _members(board.pk) == [person.pk]
 
     def test_a_workspace_token_without_an_agent_creates_it_for_its_person(
@@ -292,7 +293,7 @@ class TestCreateBoardOverMcp:
         )
 
         stored = Board.objects.get(pk=board.pk)
-        assert (stored.visibility, stored.created_by_id) == (BoardVisibility.PRIVATE, person.pk)
+        assert (stored.visibility, stored.created_by_id) == (BoardVisibility.WORKSPACE, person.pk)
         assert _members(board.pk) == [person.pk]
 
     def test_replay_keeps_one_board_and_one_member(self, workspace: "Workspace") -> None:
@@ -312,12 +313,11 @@ class TestCreateBoardOverMcp:
         assert Board.objects.filter(name="Notes").count() == 1
         assert _members(first.pk) == [person.pk]
 
-    def test_an_owner_opens_the_new_board_without_being_a_member(
+    def test_another_member_opens_the_new_board_without_being_added(
         self, workspace: "Workspace"
     ) -> None:
-        owner = MembershipFactory.create(workspace=workspace, role=Role.OWNER).user
         person = MembershipFactory.create(workspace=workspace, role=Role.MEMBER).user
-        outsider = MembershipFactory.create(workspace=workspace, role=Role.MEMBER).user
+        other = MembershipFactory.create(workspace=workspace, role=Role.MEMBER).user
 
         board = create_board.execute(
             workspace.id,
@@ -325,8 +325,8 @@ class TestCreateBoardOverMcp:
             credential=AuthContext.for_oauth(workspace.id, 7, person_id=person.pk),
         )
 
-        assert board_access_gateway.can_access(workspace.id, board.pk, owner.pk)
-        assert not board_access_gateway.can_access(workspace.id, board.pk, outsider.pk)
+        assert board_access_gateway.can_access(workspace.id, board.pk, other.pk)
+        assert _members(board.pk) == [person.pk]
 
     @pytest.mark.parametrize("kind", ["workspace_token", "oauth"])
     def test_a_deactivated_person_still_in_the_workspace_is_refused(
@@ -390,7 +390,7 @@ class TestCreateBoardOverMcp:
 @pytest.mark.django_db
 class TestCreateBoardWithATeam:
     """K398.5: "New board" gives the board one of the creator's teams
-    (any team for an Owner); MCP still makes a private board with none."""
+    (any team for an Owner); MCP makes a workspace board with none."""
 
     def test_a_person_creates_a_team_board_of_their_team(self, workspace: "Workspace") -> None:
         person = MembershipFactory.create(workspace=workspace).user_id
@@ -461,7 +461,7 @@ class TestCreateBoardWithATeam:
 
         assert Board.objects.get(pk=board.pk).team_id is None
 
-    def test_mcp_makes_a_private_board_with_no_team(self, workspace: "Workspace") -> None:
+    def test_mcp_makes_a_workspace_board_with_no_team(self, workspace: "Workspace") -> None:
         # Request 449, decision 10: the team is chosen on the page only.
         person = MembershipFactory.create(workspace=workspace).user_id
         team = TeamFactory.create(workspace=workspace)
@@ -474,5 +474,5 @@ class TestCreateBoardWithATeam:
         )
 
         stored = Board.objects.get(pk=board.pk)
-        assert (stored.visibility, stored.team_id) == (BoardVisibility.PRIVATE, None)
+        assert (stored.visibility, stored.team_id) == (BoardVisibility.WORKSPACE, None)
         assert _members(board.pk) == [person]
