@@ -1,0 +1,55 @@
+{% comment %}
+The Deliveries tab (K134.5): what each delivery of the last 7 days did
+(list_integration_deliveries), newest first. Never its body or what was
+extracted from it: only the status, the effect, our own reason and the task.
+The table scrolls inside the panel on narrow screens.
+A public form also counts the requests turned away in the last 24 h (they
+leave no delivery, K135.2). An email integration (K136.3) also shows who
+sent it and its subject while the log keeps them (until it is applied), and
+"Allow sender" on an email turned away for its sender (allow_sender, by the
+delivery's id: never a typed address).
+Params: integration, rows [{delivery, sender, subject, allow}], is_form,
+blocked, is_email, deliveries_error.
+{% endcomment %}<div class="integration-section flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="text-sm font-semibold text-text">Last 7 days</h2>
+    <p class="text-xs text-text-2">{% if is_email %}What each email did. Bodies are not kept.{% else %}What each delivery did. Bodies are not kept.{% endif %}</p>
+    {% if deliveries_error %}<p id="deliveries-error" role="alert" class="w-full rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">{{ deliveries_error }}</p>{% endif %}
+    {% if is_form %}<p id="form-blocked" class="w-full text-xs text-text-2">{% if blocked %}Blocked in the last 24 h: {{ blocked.spam_check }} failed the spam check · {{ blocked.too_many }} too many from one connection{% else %}The count of blocked requests is not available right now.{% endif %}</p>{% endif %}
+</div>
+{% if rows %}
+<div class="integration-table" tabindex="0" role="region" aria-label="Deliveries of the last 7 days">
+    <table>
+        <thead><tr><th scope="col">Time</th>{% if is_email %}<th scope="col">From</th>{% endif %}<th scope="col">Result</th><th scope="col">What happened</th></tr></thead>
+        <tbody>
+            {% for row in rows %}{% with delivery=row.delivery %}
+                <tr>
+                    <td class="whitespace-nowrap tabular-nums text-text-2">{{ delivery.created_at|date:"j M, H:i:s" }}</td>
+                    {% if is_email %}<td>{% if row.sender %}<span class="whitespace-nowrap">{{ row.sender }}</span>{% if row.subject %}<span class="block text-xs text-text-2">{{ row.subject }}</span>{% endif %}{% else %}<span class="text-text-2">Not kept</span>{% endif %}</td>{% endif %}
+                    <td>
+                        {% if delivery.status == "applied" %}<span class="integration-result integration-result-ok">Applied</span>
+                        {% elif delivery.status == "received" %}<span class="integration-result">Waiting</span>
+                        {% elif delivery.status == "ignored" %}<span class="integration-result">Ignored</span>
+                        {% elif delivery.status == "failed" %}<span class="integration-result integration-result-err">Failed</span>
+                        {% else %}<span class="integration-result integration-result-err">Rejected</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if delivery.task %}{% with key=delivery.task.key %}{% url 'boards:task' delivery.task.board_id delivery.task.id as task_url %}
+                            {% if delivery.effect == "created" %}Created <a href="{{ task_url }}" class="font-medium text-accent hover:underline">{{ key }}</a>
+                            {% elif delivery.effect == "commented" %}Commented on <a href="{{ task_url }}" class="font-medium text-accent hover:underline">{{ key }}</a>
+                            {% elif delivery.effect == "reopened" %}Reopened <a href="{{ task_url }}" class="font-medium text-accent hover:underline">{{ key }}</a>
+                            {% elif delivery.effect == "closed" %}Moved <a href="{{ task_url }}" class="font-medium text-accent hover:underline">{{ key }}</a> to the closing column
+                            {% elif delivery.effect == "moved" %}Moved <a href="{{ task_url }}" class="font-medium text-accent hover:underline">{{ key }}</a> forward
+                            {% else %}<a href="{{ task_url }}" class="font-medium text-accent hover:underline">{{ key }}</a>{% endif %}
+                        {% endwith %}{% endif %}
+                        {% if delivery.reason %}<span class="block text-text-2">{{ delivery.reason }}</span>{% endif %}
+                        {% if row.allow %}<form method="post" action="{% url 'integrations:allow_sender' integration.id %}" class="mt-1">{% csrf_token %}<input type="hidden" name="delivery_id" value="{{ delivery.id }}"><button type="submit" class="ai-btn" aria-label="Allow sender {{ row.sender }}">Allow sender</button></form>{% endif %}
+                        {% if delivery.replays %}<span class="block text-xs text-text-2">Sent again {{ delivery.replays }} time{{ delivery.replays|pluralize }}; the repeats changed nothing.</span>{% endif %}
+                    </td>
+                </tr>
+            {% endwith %}{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="integration-section pt-0 text-[13px] text-text-2">No deliveries in the last 7 days.</p>
+{% endif %}

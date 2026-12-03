@@ -1,0 +1,48 @@
+{% extends "boards/settings_base.html" %}
+{% load static %}
+{% comment %}
+Settings › Agents (K409.2, K409 prototype v2 "Agents"; it took over from the "AI & agents"
+Agents page and its modals, K121.4): the board's active agents, each row a link to the
+agent's page, and its archived ones apart, with Restore. "New agent" (name and color,
+create_agent, like the MCP tool) is closed until asked for and open again with an error
+(422) and what was typed; a created agent goes on to its page.
+Params: board, agents ((AgentCard, RoleExcerpt or None) each), archived_agents,
+form_data, error, palette, workspace_webhook, ai_connected.
+{% endcomment %}
+{% block section_title %}Agents{% endblock %}
+{% block crumb %}{% include "boards/_crumb.html" with label="Agents" href="" %}{% endblock %}
+{% block settings_content %}
+<div class="space-y-1">
+    <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Agents</h1>
+    <p class="text-[13.5px] text-text-2">The names your AI works under on {{ board.name }}. When your AI moves a card or leaves a comment, it shows up as one of them.</p>
+</div>
+{% if not ai_connected %}
+    <div data-no-ai class="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-accent bg-surface px-4 py-3">
+        <p class="text-[13.5px] text-text"><strong class="font-semibold">No AI is connected yet.</strong> <span class="text-text-2">Agents only act after you connect your AI.</span></p>
+        <a href="{% url 'agents:connect' %}" class="inline-flex min-h-[40px] items-center rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text">Connect AI</a>
+    </div>
+{% endif %}
+{% if agents %}
+    <ul class="agents-rows rounded-[var(--radius)] border border-border bg-surface p-1" aria-label="Agents of {{ board.name }}">
+        {% for agent, role in agents %}
+            <li>{% include "agents/_agent_row.html" %}</li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <div class="space-y-1 rounded-[var(--radius)] border border-dashed border-border-strong bg-surface px-4 py-4 text-[13px] text-text-2">
+        <p><strong class="font-semibold text-text">No agents on {{ board.name }} yet.</strong> An agent is a name your AI works under on this board, like Dev or Review, with its own role.</p>
+        <p>Or ask your AI: it can create agents with <code class="font-[family-name:var(--mono)]">create_agent</code>.</p>
+    </div>
+{% endif %}
+<details id="new-agent"{% if error %} open{% endif %} class="group rounded-[var(--radius)] border border-border bg-surface p-4">
+    <summary class="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text hover:bg-accent-hover group-open:border-border group-open:bg-surface group-open:text-text sm:min-h-[34px] [&::-webkit-details-marker]:hidden">New agent</summary>
+    <form method="post" action="{% url 'agents:board_agents' board.pk %}" class="mt-3 space-y-3" novalidate>
+        {% csrf_token %}
+        {% include "agents/_agent_fields.html" with prefix="new-agent" name=form_data.name chosen=form_data.color %}
+        <div class="flex justify-end">
+            <button type="submit" class="min-h-[40px] rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text">Create agent</button>
+        </div>
+    </form>
+</details>
+{% if archived_agents %}{% include "agents/_archived_agents.html" %}{% endif %}
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "core/settings/base.html" %}
+
+{% block title %}Members · Settings · Symban{% endblock %}
+{% block settings_nav %}{% include "core/settings/_nav.html" with current="members" %}{% endblock %}
+{% block crumb %}{% url 'core:settings' as settings_url %}{% include "boards/_crumb.html" with label="Settings" href=settings_url %}{% include "boards/_crumb.html" with label="Members" %}{% endblock %}
+
+{% comment %}
+Members page (K141.1; a list since K420, K409.6, K409 prototype v2 "Members"): each row,
+a link as a whole, leads to the person's page (workspaces/member.html), where owners change
+the role and remove; the row only shows the email, the teams (K398.5) and the role.
+K141.2: while invitations are on, owners invite in a short dialog ("Invite", native
+command="show-modal", no JS; request 508 default 7) and every member sees the pending
+invites; owners resend (new link) or revoke each one in place. Members read the list.
+{% endcomment %}
+{% block settings_content %}
+<div class="space-y-5">
+    <div class="flex flex-wrap items-start gap-3">
+        <div class="min-w-0 flex-[1_1_16rem] space-y-1.5">
+            <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Members</h1>
+            <p class="max-w-2xl text-[13.5px] text-text-2">People in {{ workspace.name }}. Agents are in each board's settings, from <a href="{% url 'boards:manage' %}" class="font-medium text-accent underline underline-offset-2">Boards</a>. Teams are on <a href="{% url 'workspaces:teams' %}" class="font-medium text-accent underline underline-offset-2">Teams</a>.</p>
+        </div>
+        {% if can_manage and invites_on %}
+            <button type="button" command="show-modal" commandfor="invite-dialog" aria-haspopup="dialog" class="min-h-11 w-full rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-semibold text-accent-text hover:border-accent-hover hover:bg-accent-hover sm:min-h-[38px] sm:w-auto">Invite</button>
+        {% endif %}
+    </div>
+
+    {% if not can_manage %}
+        <p class="rounded-[var(--radius)] border border-border bg-surface px-4 py-3 text-[13px] text-text-2">Only owners can {% if invites_on %}invite people, {% endif %}change roles or remove people. Owners: {% for owner in roster.owners %}{{ owner.person.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+    {% endif %}
+
+    {% if invitations %}
+        <section aria-labelledby="pending-heading" class="space-y-2">
+            <h2 id="pending-heading" class="flex items-center gap-2 text-sm font-semibold text-text">Pending invites <span class="rounded-full bg-wait-soft px-1.5 text-[11px] font-semibold text-wait">{{ invitations|length }}</span></h2>
+            <ul class="agents-rows rounded-[var(--radius)] border border-border bg-surface p-1 shadow-[var(--shadow)]" aria-label="Pending invites">
+                {% for invitation in invitations %}
+                    <li data-invitation="{{ invitation.id }}" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+                        <span class="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-text-2" aria-hidden="true">@</span>
+                        <span class="min-w-0 flex-[1_1_12rem]">
+                            <strong class="block truncate text-[13.5px] font-semibold text-text">{{ invitation.email }}</strong>
+                            <span class="block truncate text-[12.5px] text-text-2">{{ invitation.role.label }} · {% if invitation.expired %}<span class="font-medium text-err">expired</span>{% else %}expires in {{ invitation.expires_at|timeuntil }}{% endif %}</span>
+                        </span>
+                        {% if can_manage %}
+                            <form method="post" action="{% url 'workspaces:resend_invitation' invitation.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="min-h-[38px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">Resend<span class="sr-only"> invite to {{ invitation.email }}</span></button>
+                            </form>
+                            <form method="post" action="{% url 'workspaces:revoke_invitation' invitation.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="min-h-[38px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-err hover:border-border-strong">Revoke<span class="sr-only"> invite to {{ invitation.email }}</span></button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    <section aria-labelledby="members-heading" class="space-y-2">
+        <h2 id="members-heading" class="flex items-center gap-2 text-sm font-semibold text-text">Members <span class="ai-count">{{ roster.members|length }}</span></h2>
+        <ul class="agents-rows rounded-[var(--radius)] border border-border bg-surface p-1 shadow-[var(--shadow)]" aria-label="Members of {{ workspace.name }}">
+            {% for member, teams in member_rows %}
+                {% with person=member.person %}
+                <li data-member="{{ person.id }}">
+                    <a href="{% url 'workspaces:member' person.id %}" class="agent-row">
+                        <span class="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold text-white" style="background-color: {{ person.color }}" aria-hidden="true">{{ person.initials }}</span>
+                        <span class="min-w-0">
+                            <span class="flex flex-wrap items-center gap-1.5">
+                                <strong class="truncate text-[13.5px] font-semibold text-text">{{ person.display_name }}{% if person.id == you_id %} <span class="font-normal text-text-2">(you)</span>{% endif %}</strong>
+                                {% include "workspaces/_role_pill.html" with role=member.role %}
+                            </span>
+                            <span class="block truncate text-[12.5px] text-text-2">{% if member.email %}{{ member.email }} · {% endif %}joined {{ member.joined_at|date:"M j, Y" }}</span>
+                            {% include "workspaces/_member_teams.html" %}
+                        </span>
+                        <span class="text-lg text-text-2" aria-hidden="true">›</span>
+                    </a>
+                </li>
+                {% endwith %}
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+
+{% if can_manage and invites_on %}{% include "workspaces/_invite_dialog.html" %}{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% comment %}The @ button's panel (K115.5): the newest mentions of the signed-in person on every board, newest first. Each opens its task on its board, at the entry (tasks/_timeline.html, #entry-N).{% endcomment %}
+<div id="mentions-list"{% if oob %} hx-swap-oob="true"{% endif %} class="fixed inset-x-2 top-14 z-40 rounded-xl border border-border bg-surface p-2 shadow-[var(--shadow-lg)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">
+    <span id="mentions-seen" hidden>{% csrf_token %}<input type="hidden" name="until" value="{{ mentions_panel.newest_id }}"></span>
+    <p id="mentions-title" class="mx-2 mb-1 mt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-2">Mentions · all boards</p>
+    {% if mentions_panel.items %}
+        {% comment %}Inner padding: overflow-auto would clip the focus ring of the links.{% endcomment %}
+        <ul aria-labelledby="mentions-title" class="-mx-1.5 max-h-96 overflow-auto p-1.5">
+            {% for item in mentions_panel.items %}
+                <li>
+                    <a href="{% url 'tasks:detail' item.task_id %}#entry-{{ item.entry_id }}" class="flex gap-2 rounded-lg p-2 hover:bg-surface-2">
+                        {% with author=item.author %}{% if author.kind == "person" or author.kind == "agent" %}{% include "tasks/_avatar.html" with agent=author.is_agent initials=author.initials color=author.color image_id=author.image_id signal=None size="h-7 w-7 text-xs" %}{% else %}<span class="tl-avatar{% if author.kind == "integration" %} tl-avatar-integration{% endif %}" aria-hidden="true">{{ author.initials }}</span>{% endif %}{% endwith %}
+                        <span class="min-w-0 flex-1">
+                            <span class="flex items-baseline gap-1.5">
+                                <span class="truncate text-[13px] font-semibold text-text"><span class="font-medium text-text-2">{{ item.task_key }}</span> {{ item.task_title }}</span>
+                                {% if item.new %}<span class="ml-auto flex-none rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent">New</span>{% endif %}
+                            </span>
+                            <span class="block text-xs text-text-2"><span class="font-semibold">{{ item.author.name }}</span> mentioned you</span>
+                            {% if item.preview %}<span class="block text-xs text-text-2 line-clamp-2 [overflow-wrap:anywhere]">{{ item.preview }}</span>{% endif %}
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="p-2 text-[13px] text-text-2">No mentions yet. When someone writes @ and your name, it shows up here.</p>
+    {% endif %}
+    {% comment %}K232.2: the browser notifications are chosen on the Account page only.{% endcomment %}<p class="mt-1 border-t border-border px-2 pb-0.5 pt-2"><a href="{% url 'accounts:account' %}#notifications" class="rounded-sm text-xs text-text-2 underline-offset-2 hover:text-text hover:underline">Notification settings</a></p>
+</div>

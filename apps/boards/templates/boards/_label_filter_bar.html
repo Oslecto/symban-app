@@ -1,0 +1,29 @@
+{% comment %}
+The filters in force, above the columns and outside the board's sideways
+scroll (K158.3, K160). "Subtasks hidden" comes first, in the accent tint
+with ↳ so it does not read as a label; the label chips are the same pills
+as the cards. A card field's chip (K276.2) is neutral, "Name: condition".
+Each × removes only its own filter; Clear filters removes them all. Hidden when nothing is on, so the live poll can still swap it.
+K408: a part of the board's context strip (board.html), in one line. Below
+640px the chips give way to "N filters · X of Y" (each is still in the
+Filter menu, which removes them one by one). "Filtered by", and below
+1536px how many subtasks are hidden, are for screen readers only and Clear keeps "Clear filters" as its name, so the line fits
+the worst case at 1280px (Owner note, setup call, three filters).
+{% endcomment %}<div id="label-filter-bar"{% if oob %} hx-swap-oob="true"{% endif %} class="ctx-item ctx-filters"{% if not filter_count %} hidden{% else %} role="status" aria-label="Active filter"{% endif %} data-filter-bar>
+    {% if filter_count %}
+        <span class="sm:hidden">{{ filter_count }} filter{{ filter_count|pluralize }}{% if filtering %} · <b class="font-semibold text-text">{{ matched_count }}</b> of {{ card_total }}{% endif %}</span>
+        <span class="sr-only">Filtered by</span>
+        {% if hide_subtasks %}
+            <a id="filter-chip-subtasks" href="{{ subtasks_toggle_url }}" class="subtasks-chip max-sm:hidden" aria-label="Show subtasks again" hx-get="{{ subtasks_toggle_url }}" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML"><span aria-hidden="true">↳</span><span>Subtasks hidden</span><span class="label-x" aria-hidden="true">×</span></a>
+        {% endif %}
+        {% for label in label_choices %}{% if label.selected %}
+            <a id="filter-chip-{{ label.id }}" href="{{ label.url }}" class="label label-chip max-sm:hidden" style="--c: var(--label-{{ label.color }})" aria-label="Remove filter {{ label.name }}" hx-get="{{ label.url }}" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML"><span>{{ label.name }}</span><span class="label-x" aria-hidden="true">×</span></a>
+        {% endif %}{% endfor %}
+        {% for choice in field_choices %}{% if choice.active %}
+            <a id="field-chip-{{ choice.spec.key }}" href="{{ choice.remove_url }}" class="field-chip field-filter-chip max-sm:hidden" aria-label="Remove filter {{ choice.spec.name }}: {{ choice.summary }}" hx-get="{{ choice.remove_url }}" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML"><span><span class="text-text-2">{{ choice.spec.name }}:</span> {{ choice.summary }}</span><span class="label-x" aria-hidden="true">×</span></a>
+        {% endif %}{% endfor %}
+        {% if filtering %}<span class="max-sm:hidden">· <b class="font-semibold text-text">{{ matched_count }}</b> of {{ card_total }} cards match{% if not field_filter_count %} any{% endif %}</span>{% endif %}
+        {% if hide_subtasks %}<span class="max-2xl:sr-only">· {{ hidden_note }}</span>{% endif %}
+        <a href="{{ clear_filter_url }}" data-filter-clear aria-label="Clear filters" class="ctx-link" hx-get="{{ clear_filter_url }}" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML"><span aria-hidden="true">Clear</span></a>
+    {% endif %}
+</div>

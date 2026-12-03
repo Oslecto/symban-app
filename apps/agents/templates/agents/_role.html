@@ -1,0 +1,18 @@
+{% comment %}
+The agent's Role on its page (K44.4, K121.4, K409.2): the first lines of the
+current version, rendered by the K32 Markdown renderer, and a link to the
+role's own pages (apps/playbooks), where it is edited and its history kept.
+`role` is a RoleExcerpt, or None with no role. Params: agent, board, role.
+{% endcomment %}{% load rich_text %}<section aria-labelledby="role-title-{{ agent.id }}" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <div>
+        <h2 id="role-title-{{ agent.id }}" class="text-[15px] font-semibold text-text">Role</h2>
+        <p class="text-xs text-text-3">What {{ agent.name }} does and what it must not do. Your AI reads it before working.</p>
+    </div>
+    {% if role %}
+        <div class="md rounded-[var(--radius-sm)] border border-border px-3 py-2 text-[13px]">{{ role.text|markdown }}</div>
+        <div class="flex flex-wrap gap-2"><a href="{% url 'playbooks:role' board.pk agent.id %}" aria-label="Open the role of {{ agent.name }}" class="inline-flex min-h-[40px] items-center rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">{% if role.truncated %}Open role (more){% else %}Open role{% endif %}</a><a href="{% url 'playbooks:role_edit' board.pk agent.id %}" aria-label="Edit the role of {{ agent.name }}" class="inline-flex min-h-[40px] items-center rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">Edit role</a><a href="{% url 'playbooks:role_history' board.pk agent.id %}" class="inline-flex min-h-[40px] items-center rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">History</a></div>
+    {% else %}
+        <p class="text-[13px] text-text-2">No role for {{ agent.name }} yet. Describe what this agent does and what it must not do.</p>
+        <div><a href="{% url 'playbooks:role_edit' board.pk agent.id %}" aria-label="Write the role of {{ agent.name }}" class="inline-flex min-h-[40px] items-center rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">Write role</a></div>
+    {% endif %}
+</section>

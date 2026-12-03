@@ -1,0 +1,34 @@
+{% comment %}
+Archive confirmation (K157.5), in the pattern of the agent's (agents/_confirm_archive_dialog.html):
+native command="show-modal", no JS; Cancel comes first and has the initial focus, so a stray
+Enter does nothing; Esc closes it; only the POST of "Archive board" changes anything. It counts
+what stops and says nothing is deleted. The workspace's last active board cannot be archived:
+the dialog says why and offers "New board" instead. Params: board, agents, integrations, archivable.
+{% endcomment %}<dialog id="confirm-archive-board" role="alertdialog" aria-modal="true"
+        aria-labelledby="confirm-archive-board-title" aria-describedby="confirm-archive-board-body"
+        class="confirm-dialog m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[var(--radius)] border border-border bg-surface p-5 text-text shadow-[var(--shadow-lg)] backdrop:bg-black/40">
+    {% if archivable %}
+        <h2 id="confirm-archive-board-title" class="text-sm font-semibold">Archive {{ board.name }}?</h2>
+        <p id="confirm-archive-board-body" class="mt-2 text-[13px] text-text-2">
+            It leaves the board switcher. No work goes to its <strong class="font-semibold text-text">{{ agents|length }} agent{{ agents|length|pluralize }}</strong>
+            and no delivery to its <strong class="font-semibold text-text">{{ integrations }} integration{{ integrations|pluralize }}</strong>.
+            Nothing is deleted: tasks, columns and history stay, and you can restore it.
+        </p>
+    {% else %}
+        <h2 id="confirm-archive-board-title" class="text-sm font-semibold">{{ board.name }} can’t be archived</h2>
+        <p id="confirm-archive-board-body" class="mt-2 text-[13px] text-text-2">A workspace keeps at least one active board. Create another board first.</p>
+    {% endif %}
+    <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <form method="dialog">
+            <button type="submit" autofocus class="min-h-[44px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong sm:min-h-0">Cancel</button>
+        </form>
+        {% if archivable %}
+            <form method="post" action="{% url 'boards:archive' board.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="min-h-[44px] rounded-[var(--radius-sm)] border border-err bg-err px-3 py-[7px] text-[13px] font-medium text-err-text sm:min-h-0">Archive board</button>
+            </form>
+        {% else %}
+            <a href="{% url 'boards:new' %}" class="inline-flex min-h-[44px] items-center rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-0">New board</a>
+        {% endif %}
+    </div>
+</dialog>

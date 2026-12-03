@@ -1,0 +1,134 @@
+{% comment %}
+Minimal layout shared by every page. Nothing in <head> comes from a CDN:
+htmx and the Inter font are vendored (static/vendor, K90.1) and the Tailwind
+CSS is built from tailwind.config.js by scripts/tailwind.py (K90.2).
+{% endcomment %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Symban{% endblock %}</title>
+    <meta name="color-scheme" content="light dark">
+    {% comment %}K116: the SVG follows the browser's theme on its own (prefers-color-scheme inside it); the PNG is for iOS home screens.{% endcomment %}
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
+    {% comment %}
+    Theme (K50): inline and before any stylesheet, so <html data-theme> is set
+    before the first paint and the page never flashes the other theme. The
+    choice (light/dark) lives in localStorage, set from the account menu
+    (static/js/theme.js); none, or an unknown value, means follow the system, live. The switch has
+    no transition, so it respects prefers-reduced-motion by construction.
+    {% endcomment %}
+    <script>
+        (function () {
+            var system = window.matchMedia("(prefers-color-scheme: dark)");
+            // The choice when storage is turned off (privacy settings): it
+            // then lasts for this page only.
+            var unsaved = null;
+            function saved() {
+                var choice = unsaved;
+                try {
+                    choice = localStorage.getItem("theme");
+                } catch (blocked) {
+                    // Storage turned off: keep the in-page choice.
+                }
+                return choice === "light" || choice === "dark" ? choice : "system";
+            }
+            function apply() {
+                var choice = saved();
+                var dark = choice === "dark" || (choice === "system" && system.matches);
+                document.documentElement.dataset.theme = dark ? "dark" : "light";
+            }
+            // "light", "dark" or "system" (forgets the choice).
+            window.setTheme = function (choice) {
+                unsaved = choice === "light" || choice === "dark" ? choice : null;
+                try {
+                    if (unsaved) localStorage.setItem("theme", unsaved);
+                    else localStorage.removeItem("theme");
+                } catch (blocked) {
+                    // Storage turned off: `unsaved` holds it for this page.
+                }
+                apply();
+            };
+            window.savedTheme = saved;
+            apply();
+            system.addEventListener("change", apply);
+            window.addEventListener("storage", apply);
+        })();
+    </script>
+
+    {% comment %}K388: the task modal's saved size, on <html> before the first paint like the theme above, so the modal and its skeleton never open at the other size. Not deferred on purpose.{% endcomment %}
+    <script src="{% static 'js/modal_size.js' %}"></script>
+
+    {% comment %}K90.1: the Inter files Google Fonts served for docs/design/prototype-v6.html, now from the app (static/vendor/README.md); --font names it.{% endcomment %}
+    <link rel="stylesheet" href="{% static 'vendor/inter/inter.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {% comment %}
+    htmx default, plus 422: an invalid form comes back with its errors and must
+    be swapped in (htmx 2 ignores every 4xx by default). Likewise 409: a
+    description checklist click on a stale text comes back with the latest
+    version and the conflict alert (K34). No settle delay (K84.2): htmx waits
+    20 ms after every swap for CSS transitions, and the app has none.
+    {% endcomment %}
+    <meta name="htmx-config" content='{"defaultSettleDelay":0,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"409","swap":true},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":false}]}'>
+    <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
+    <script src="{% static 'js/menu.js' %}" defer></script>
+    <script src="{% static 'js/theme.js' %}" defer></script>
+    {% comment %}K356: draws ```mermaid blocks; imports the library only when a page has one.{% endcomment %}
+    <script src="{% static 'js/mermaid.js' %}" defer></script>
+    {% comment %}K362: Cmd+Enter (Mac) / Ctrl+Enter sends a form[data-send-shortcut]; [data-send-keys] hints name the key.{% endcomment %}
+    <script src="{% static 'js/send_keys.js' %}" defer></script>
+    {% comment %}K359.1: unsent text kept in this browser per person; signing out removes it.{% endcomment %}
+    {% if user.is_authenticated %}<script src="{% static 'js/drafts.js' %}" data-person="{{ user.pk }}" defer></script>{% endif %}
+
+    {% block extra_head %}{% endblock %}
+    {% comment %}K90.2: last in <head>, where the Play CDN appended its <style>, so Tailwind's rules still follow app.css and every page's extra_head. Built by scripts/tailwind.py (not in git).{% endcomment %}
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+</head>
+<body class="{% block body_class %}min-h-screen bg-surface text-text{% endblock %} font-sans">
+    {% comment %}Full-screen pages (the board) replace this whole block; the rest extend `content`.{% endcomment %}
+    {% block body %}
+    <header class="border-b border-border bg-surface">
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+            <div class="flex min-w-0 items-center gap-2.5">
+                {% block header_brand %}
+                {% comment %}K183: signed in, "Symban" is the app's home; anonymous (login, signed-out, password reset), it is the site, since /boards/ would only bounce back to /login/.{% endcomment %}
+                {% if user.is_authenticated %}{% url 'core:my_boards' as brand_href %}{% else %}{% url 'core:home' as brand_href %}{% endif %}
+                {% include "core/includes/brand.html" with kind="text" href=brand_href %}
+                {% endblock %}
+            </div>
+            <nav class="flex items-center gap-3 text-sm text-text-2">
+                {% block nav %}{% endblock %}
+                {% include "core/includes/avatar_menu.html" %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 py-8">
+        {% if messages %}
+            {% comment %}
+            Flash messages arrive after a redirect (revoking a workspace token),
+            so each one is a live region: role=alert for errors, role=status
+            otherwise. Divs, not a list: a role on an li breaks list semantics.
+            {% endcomment %}
+            <div class="mb-6 space-y-2">
+                {% for message in messages %}
+                    {% if 'error' in message.tags %}
+                        <p role="alert" class="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-2 text-sm font-medium text-err">{{ message }}</p>
+                    {% else %}
+                        <p role="status" class="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-2 text-sm text-text">{{ message }}</p>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+    {% endblock body %}
+
+    {% block extra_body %}{% endblock %}
+</body>
+</html>

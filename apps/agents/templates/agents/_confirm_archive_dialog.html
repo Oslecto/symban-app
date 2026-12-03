@@ -1,0 +1,26 @@
+{% comment %}
+Archive confirmation (K109.3): what archiving this agent releases, counted
+when the page was drawn (list_agent_cards), then the rest of what changes.
+Same pattern as the token dialogs: native command="show-modal", no JS; Cancel
+comes first and has the initial focus, so a stray Enter does nothing; Esc
+closes it. Param: agent (an AgentCard).
+{% endcomment %}
+<dialog id="confirm-archive-{{ agent.id }}" role="alertdialog" aria-modal="true"
+        aria-labelledby="confirm-archive-{{ agent.id }}-title" aria-describedby="confirm-archive-{{ agent.id }}-body"
+        class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[var(--radius)] border border-border bg-surface p-5 text-text shadow-[var(--shadow-lg)] backdrop:bg-black/40">
+    <h2 id="confirm-archive-{{ agent.id }}-title" class="text-sm font-semibold">Archive {{ agent.name }}?</h2>
+    <p id="confirm-archive-{{ agent.id }}-body" class="mt-2 text-[13px] text-text-2">
+        It will be unassigned from <strong class="font-semibold text-text">{{ agent.open_task_count }} open task{{ agent.open_task_count|pluralize }}</strong>
+        and its <strong class="font-semibold text-text">{{ agent.open_request_count }} open approval request{{ agent.open_request_count|pluralize }}</strong>
+        will be withdrawn. Its MCP token stops working and no webhooks are sent to it. Its history stays. You can restore it later.
+    </p>
+    <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <form method="dialog">
+            <button type="submit" autofocus class="min-h-[44px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong sm:min-h-0">Cancel</button>
+        </form>
+        <form method="post" action="{% url 'agents:archive' agent.id %}">
+            {% csrf_token %}
+            <button type="submit" class="min-h-[44px] rounded-[var(--radius-sm)] border border-err bg-err px-3 py-[7px] text-[13px] font-medium text-err-text sm:min-h-0">Archive agent</button>
+        </form>
+    </div>
+</dialog>

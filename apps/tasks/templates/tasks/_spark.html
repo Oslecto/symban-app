@@ -1,0 +1,4 @@
+{% comment %}
+K400.2: one row's per-day bars (domain/report_page.py Spark). The label
+says what the drawing shows.
+{% endcomment %}<svg width="{{ spark.width }}" height="{{ spark.height }}" viewBox="0 0 {{ spark.width }} {{ spark.height }}" role="img" aria-label="{{ spark.label }}" class="block"><line x1="0" x2="{{ spark.width }}" y1="{{ spark.height }}" y2="{{ spark.height }}" stroke="var(--border)"/>{% for bar in spark.bars %}<rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" rx="{% if spark.dense %}0.5{% else %}1.5{% endif %}" fill="var(--accent)"/>{% endfor %}</svg>

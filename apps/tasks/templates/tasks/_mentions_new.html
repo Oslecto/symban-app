@@ -1,0 +1,8 @@
+{% comment %}
+K408.2: below 640px the @ button is not in the board's top bar; the avatar
+menu holds it (core/includes/avatar_menu.html with board_bar). `where` is
+"avatar" (the count on the avatar, aria-hidden: the menu item says it) or
+"menu" (the item's own count). Both come with the @ button's face out of
+band (tasks/_mentions_parts.html, tasks/_mentions_seen.html), so the poll
+and opening the panel keep the three in step.
+{% endcomment %}{% if where == "avatar" %}<b id="mentions-new-avatar"{% if oob %} hx-swap-oob="true"{% endif %} class="absolute -right-1 -top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 text-accent-text shadow-[0_0_0_2px_var(--surface)] {% if mentions_panel.new_count %}sm:hidden{% else %}hidden{% endif %}" aria-hidden="true">{{ mentions_panel.new_count }}</b>{% else %}<span id="mentions-new-menu"{% if oob %} hx-swap-oob="true"{% endif %} class="ml-auto rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent{% if not mentions_panel.new_count %} hidden{% endif %}">{{ mentions_panel.new_count }} new</span>{% endif %}

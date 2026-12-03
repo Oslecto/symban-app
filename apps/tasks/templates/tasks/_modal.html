@@ -1,0 +1,108 @@
+{% comment %}
+The task modal (#15, v6 modal): a native <dialog>, drawn from a TaskDetail
+(get_task, the same use case as the MCP tool). A card click loads it alone
+(htmx, into #task-modal-slot); the deep link /b/<board>/t/<task>/ renders it
+inside the board page with `open_on_load`. The `open` attribute shows it
+without JS; tasks/modal.js turns it into a modal (showModal), traps focus,
+closes it on Esc, × (in the sticky close bar, K296) or the backdrop, keeps the URL in step and gives focus
+back to the card. `data-url` is the deep link, `data-board-url` where closing
+goes; `data-live-url` is what tasks/live.js re-reads while it is open
+(K38). The title and description edit in place (tasks/inline_edit.js);
+"in column X" focuses "Move to". Left column: wait box, description,
+comments and activity (the timeline, #19); right rail: Assignees,
+Actions (Move to, Archive / Restore, #20), then Fields (K257.3) and
+Attachments (K85.3); a long text field sits under the description.
+A file dropped anywhere on the dialog is attached (tasks/attachments.js). No Webhook
+section since K64: webhooks are hidden from the app until K72 decides.
+K54.4: a subtask's breadcrumb above the title, the Subtasks section after
+the description and the Parent block after Assignees. K212.3: the
+dependency banner above the wait box. K360.1: tasks/beside.js opens a .md
+attachment next to the card (data-modal-body, data-modal-grid and
+data-comment-home are its hooks).
+K363 (option B, the owner on request 372): from 640px the dialog fills the
+window minus 16px, the same box as a .md beside it, so opening one does not
+move it; at 360px it is the whole screen. The details rail is 280px and
+the title, the description and the comments, text included,
+take the main column's whole width (K385, app.css).
+{% endcomment %}
+<dialog id="task-modal" aria-labelledby="task-modal-key task-modal-title" tabindex="-1"
+        data-url="{{ card_page_url }}" data-board-url="{{ board_page_url }}" data-task-id="{{ task.id }}" data-live-url="{% url 'tasks:live' task.id %}"{% if open_on_load %} data-open open{% endif %}
+        class="{% include "tasks/_modal_classes.html" with part="dialog" %}">
+    {% comment %}K296: the close bar, sticky on top of the scrolling dialog, so × is always in reach and the first Tab stop. It holds the task's key, the only place the modal shows it (K307): it stays in view while the body scrolls, and with the title it names the dialog. tasks/modal_bar.js shows the short title (and the bar's border) once the head below has scrolled under it; a saved title updates it out of band (tasks/_title_field.html).{% endcomment %}
+    <div class="task-modal-bar">
+        <span id="task-modal-key" class="task-modal-bar-key">{{ task.key }}</span>
+        <span id="task-modal-bar-title" class="task-modal-bar-title" aria-hidden="true">{{ task.display_title }}</span>
+        {% include "tasks/_modal_size_toggle.html" %}
+        <a href="{{ board_page_url }}" data-close aria-label="Close" class="task-modal-x">×</a>
+    </div>
+    <div class="px-5 pb-5 pt-1 sm:px-7 sm:pb-7" data-modal-body>
+        {% comment %}The head modal_bar.js watches: no swap replaces it (only the parts inside).{% endcomment %}
+        <div data-modal-head>
+            {% include "tasks/_breadcrumb.html" %}
+            {% include "tasks/_title_field.html" %}
+        </div>
+        <p class="mt-1 text-[13px] text-text-2">in column <button type="button" data-focus="move-column" aria-describedby="task-column-hint" class="rounded-sm font-semibold text-accent underline underline-offset-2 hover:text-accent-hover"><span id="task-column-name">{{ task.column_name }}</span></button><span id="task-column-hint" class="sr-only">Move to another column</span></p>
+        {% comment %}Save results, read out by screen readers; filled out of band by the edit and move answers.{% endcomment %}
+        <p id="task-modal-status" class="sr-only" role="status"></p>
+        {% comment %}Shown by tasks/live.js when the task is gone (K38).{% endcomment %}
+        <p id="task-modal-gone" role="status" hidden class="mt-3 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-text"></p>
+        {% if messages and not poll %}
+            <ul class="mt-3 space-y-2" role="status">
+                {% for message in messages %}<li class="rounded-[var(--radius-sm)] border px-3 py-2 text-[13px] {% if message.level_tag == 'error' %}border-err bg-err-soft text-err{% else %}border-border bg-surface text-text{% endif %}">{{ message }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+        {% comment %}K85.3: on a phone the columns dissolve (`contents`) so Fields (K257.3) and Attachments come right after the description, before the comments, and the details rail last; from md up, two columns, Attachments under the rail.{% endcomment %}
+        <div class="{% include "tasks/_modal_classes.html" with part="grid" %}" data-modal-grid>
+            <div class="task-modal-main contents min-w-0 md:block md:space-y-6">
+                <div class="order-1 min-w-0 space-y-6">
+                    {% include "tasks/_task_labels.html" %}
+                    {% include "tasks/_archived_note.html" %}
+                    {% include "tasks/_dependency_banner.html" with oob=False %}
+                    <div id="task-wait-slot" class="empty:hidden">{% if task.waiting %}{% include "tasks/_wait_box.html" with waiting=task.waiting %}{% endif %}</div>
+                    {% include "tasks/_description_field.html" %}
+                    {% comment %}K257.3: the board's long text fields, right under the description.{% endcomment %}
+                    <div id="task-long-fields" class="space-y-6 empty:hidden">{% for field in card_fields.long %}{% include "tasks/_card_field.html" with error="" status="" timeline_oob=None %}{% endfor %}</div>
+                    {% include "tasks/_subtasks.html" %}
+                </div>
+                {% comment %}The timeline (#19), newest last, and the comment box (#18) under it.{% endcomment %}
+                <section aria-labelledby="task-activity-title" class="order-3 min-w-0" data-comment-home>
+                    <h3 id="task-activity-title" class="mb-3 text-[13px] font-semibold">Comments &amp; activity</h3>
+                    {% comment %}K392: one Tab stop for quoting a bubble from the keyboard (tasks/quote.js); its keys show while it has focus, over what follows (no layout shift under the pointer).{% endcomment %}
+                    <div data-quote-region="entries" tabindex="0" role="region" aria-label="Activity entries" aria-describedby="task-activity-quote-keys" class="quote-region relative">
+                        {% include "tasks/_timeline.html" %}
+                        <p id="task-activity-quote-keys" class="quote-keys"><kbd>↑</kbd><kbd>↓</kbd> pick an entry · <kbd>Q</kbd> quote it · <kbd>Esc</kbd> clear</p>
+                    </div>
+                    {% include "tasks/_comment_form.html" %}
+                </section>
+            </div>
+            <div class="contents md:block md:space-y-6">
+                <aside aria-label="Task details" class="order-4 space-y-6">
+                    {% include "tasks/_assignees.html" %}
+                    {% include "tasks/_parent.html" with timeline_oob=None %}
+                    {% include "tasks/_dependencies.html" with timeline_oob=None %}
+                    {% include "tasks/_add_to_card.html" %}
+                    <section aria-labelledby="task-actions-title" class="space-y-2">
+                        <h3 id="task-actions-title" class="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">Actions</h3>
+                        {% comment %}The keyboard alternative to drag and drop (#16).{% endcomment %}
+                        <div id="move-to-slot">{% include "tasks/_move_to.html" %}</div>
+                        {% include "tasks/_archive.html" with status="" timeline_oob=None %}
+                    </section>
+                </aside>
+                {% include "tasks/_card_fields.html" %}
+                <div class="order-2 space-y-1.5">
+                    {% include "tasks/_attachments.html" with timeline_oob=None status_text="" error="" %}
+                    {% comment %}One row per file being uploaded (tasks/attachments.js); outside #attachments so its swaps keep them.{% endcomment %}
+                    <ul id="attachment-uploads" class="space-y-1.5 empty:hidden" aria-live="polite"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% comment %}Labels popover, scrim and delete confirm. They stay inside the dialog: a modal dialog is a top layer, and a node moved to the body paints behind it.{% endcomment %}
+    <div id="labels-popover" hidden></div>
+    <button type="button" id="labels-scrim" hidden aria-label="Close labels"></button>
+    <div id="label-confirm" hidden></div>
+    {% comment %}K115.6: who the @ autocomplete of the comment box and the description offers (tasks/mentions.js): the workspace's people, then the board's active agents (list_mentionable), each avatar drawn here by tasks/_avatar.html for the script to copy. Its live region says how many match and who was mentioned.{% endcomment %}
+    {{ mentionable_json|json_script:"mention-candidates" }}
+    <template id="mention-avatars">{% for candidate in mentionable %}<span data-ref="{{ candidate.key }}">{% include "tasks/_avatar.html" with agent=candidate.is_agent initials=candidate.initials color=candidate.color image_id=candidate.image_id signal=None size="h-5 w-5 text-[9.5px]" radius="rounded-[5px]" %}</span>{% endfor %}</template>
+    <p id="mention-live" class="sr-only" aria-live="polite"></p>
+</dialog>

@@ -1,0 +1,4 @@
+{% load site_urls %}User-agent: *
+Allow: /
+
+Sitemap: {% absolute_url "/sitemap.xml" %}

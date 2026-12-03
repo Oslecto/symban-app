@@ -1,0 +1,42 @@
+{% comment %}
+The Address tab of an email integration (K136.1): its address, to copy, or
+the button that creates it. The address is the integration's credential,
+set only here (ADR-001, "Integration secrets"); changing it kills the old
+one at once, so it asks first (?confirm=change works without JS).
+Below it, who can send (Senders tab). Params: integration, email_address,
+confirm_change, email_settings.
+{% endcomment %}<div class="integration-section">
+    <h2 class="text-sm font-semibold text-text">Address</h2>
+    {% if email_address %}
+        <div class="cw-copy-row">
+            <label for="integration-address" class="sr-only">Email address</label>
+            <input id="integration-address" class="ai-input" value="{{ email_address }}" readonly spellcheck="false">
+            <button type="button" class="ai-btn" data-copy="integration-address">Copy</button>
+            <span id="integration-address-copy-status" class="sr-only" role="status"></span>
+        </div>
+        <p class="text-xs text-text-2">Send or forward email here: it becomes a task in {{ integration.column.name }}. The random part works like a password: share it only with the senders you allow.</p>
+        <p class="text-xs text-text-2">The name part follows the integration's name, and only the random part counts: an address with an earlier name of this integration keeps working. Change address to stop every copy of it.</p>
+        {% url 'integrations:detail' integration.board_id integration.id as detail_url %}
+        {% if email_settings.accept_any %}<p class="text-[13px] text-text">Anyone who has the address can send. <a href="{{ detail_url }}?tab=senders" class="font-medium text-accent hover:underline">Senders</a></p>
+        {% elif email_settings.allowed_senders %}<p class="text-[13px] text-text">{{ email_settings.allowed_senders|length }} allowed sender{{ email_settings.allowed_senders|length|pluralize }}. <a href="{{ detail_url }}?tab=senders" class="font-medium text-accent hover:underline">Senders</a></p>
+        {% else %}<div id="address-nobody" class="integration-once"><p class="text-[13px] text-text"><strong class="font-semibold">Nobody can send yet.</strong> Every email is turned away until you <a href="{{ detail_url }}?tab=senders" class="font-medium text-accent underline">choose who can send</a>.</p></div>{% endif %}
+        {% if confirm_change %}
+            <form method="post" action="{% url 'integrations:email_address' integration.id %}" class="integration-once flex flex-col gap-3">
+                {% csrf_token %}
+                <p class="text-[13px] text-text"><strong class="font-semibold">Change the address?</strong> The current one stops working at once: email sent to it is no longer taken.</p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="submit" class="ai-btn ai-btn-primary">Change address</button>
+                    <a href="{% url 'integrations:detail' integration.board_id integration.id %}?tab=address" class="ai-btn">Keep it</a>
+                </div>
+            </form>
+        {% else %}
+            <div><a href="{% url 'integrations:detail' integration.board_id integration.id %}?tab=address&confirm=change" class="ai-btn">Change address</a></div>
+        {% endif %}
+    {% else %}
+        <form method="post" action="{% url 'integrations:email_address' integration.id %}" class="flex flex-wrap items-center gap-3">
+            {% csrf_token %}
+            <button type="submit" class="ai-btn ai-btn-primary">Create address</button>
+            <span class="text-xs text-text-2">An address on in.symban.app only this integration has.</span>
+        </form>
+    {% endif %}
+</div>

@@ -1,0 +1,50 @@
+# Large, sensitive or unnecessary files that must NOT enter the image.
+
+.git/
+.github/
+.githooks/
+.venv/
+.idea/
+.vscode/
+.claude/
+.ref/
+
+# Caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local dev files
+.env
+.env.local
+db.sqlite3
+db.sqlite3-journal
+
+# Docs / dev tooling that does not ship to production
+docker-compose.yml
+.pre-commit-config.yaml
+.secrets.baseline
+.importlinter
+.gitignore
+.dockerignore
+README.md
+CLAUDE.md
+AGENTS.md
+
+# Generated static files (rebuilt by the entrypoint)
+staticfiles/
+# Tailwind: the image builds its own CSS and downloads its own CLI (K90.2)
+core/static/css/tailwind.css
+.cache/
+
+# Tests do not ship in the production image (co-located with the source)
+**/test_*.py
+**/conftest.py
+**/factories.py
+**/_*_helpers.py

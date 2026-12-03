@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load site_urls %}
+
+{% block title %}Sign in · Symban{% endblock %}
+
+{% block extra_head %}
+    {% url 'core:login' as login_path %}
+    <link rel="canonical" href="{% absolute_url login_path %}">
+{% endblock %}
+
+{% block content %}
+    {% comment %}
+    Error state (v6): one banner for every failure, and both fields marked
+    invalid, so the page does not say which of the two was wrong.
+    {% endcomment %}
+    <div class="grid min-h-[60vh] place-items-center">
+        <section class="w-full max-w-sm rounded-[var(--radius-lg)] border border-border bg-surface p-6 shadow-[var(--shadow)]" aria-labelledby="login-title">
+            <div class="flex justify-center">{% include "core/includes/logo.html" %}</div>
+            <h1 id="login-title" class="sr-only">Sign in</h1>
+            <p class="mt-2 text-center text-sm text-text-3">Coordinate tasks between people and their AI agents</p>
+
+            {% if form.non_field_errors %}
+                <div id="login-error" role="alert" class="mt-5 rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-sm text-err">
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'core:login' %}" class="mt-5 space-y-4" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+                {% for field in form %}
+                    {% with invalid=form.non_field_errors|default:field.errors %}
+                        <div>
+                            <label for="{{ field.id_for_label }}" class="mb-1 block text-xs font-semibold text-text-2">{{ field.label }}</label>
+                            <input name="{{ field.html_name }}" id="{{ field.id_for_label }}" required
+                                   {% if field.name == "email" %}type="email" value="{{ field.value|default_if_none:'' }}" autocomplete="email" autocapitalize="none" spellcheck="false" autofocus{% else %}type="password" autocomplete="current-password"{% endif %}
+                                   {% if invalid %}aria-invalid="true" aria-describedby="{% if form.non_field_errors %}login-error{% else %}{{ field.auto_id }}-error{% endif %}"{% endif %}
+                                   class="w-full rounded-[var(--radius-sm)] border {% if invalid %}border-err{% else %}border-border-input{% endif %} bg-surface px-3 py-2 text-base text-text sm:text-sm">
+                            {% if field.errors and not form.non_field_errors %}
+                                <p id="{{ field.auto_id }}-error" class="mt-1 text-xs text-err">{{ field.errors|first }}</p>
+                            {% endif %}
+                        </div>
+                    {% endwith %}
+                {% endfor %}
+                <button type="submit" class="w-full rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-2.5 text-sm font-semibold text-accent-text hover:border-accent-hover hover:bg-accent-hover">Sign in</button>
+            </form>
+            {% comment %}Under the button (approval #45, decision 8): the tab order stays email, password, Sign in, Forgot. Hidden while reset cannot send its email.{% endcomment %}
+            {% if password_reset_available %}
+                <p class="mt-4 text-center"><a href="{% url 'accounts:password_reset' %}" class="inline-block rounded-[var(--radius-sm)] px-2 py-1 text-sm font-semibold text-accent underline-offset-2 hover:underline">Forgot password?</a></p>
+            {% endif %}
+            {% if signup_available %}
+                <p class="mt-2 border-t border-border pt-4 text-center text-sm text-text-2">New to Symban? <a href="{% url 'workspaces:signup' %}" class="inline-block rounded-[var(--radius-sm)] px-1 py-1 font-semibold text-accent underline-offset-2 hover:underline">Create account</a></p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "core/settings/base.html" %}
+{% load static %}
+
+{% block title %}Account settings · Settings · Symban{% endblock %}
+{% block settings_nav %}{% include "core/settings/_nav.html" with current="account" %}{% endblock %}
+{% block crumb %}{% url 'core:settings' as settings_url %}{% include "boards/_crumb.html" with label="Settings" href=settings_url %}{% include "boards/_crumb.html" with label="Account settings" %}{% endblock %}
+
+{% block settings_content %}
+<div>
+    <div class="mb-4">
+        <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Account settings</h1>
+        <p class="text-[13.5px] text-text-2">Your name, photo, notifications, sign-in email and password. Changes here apply only to your own account.</p>
+    </div>
+    {% include "accounts/_identity.html" %}
+    {% include "accounts/_photo.html" %}
+    {% include "accounts/_profile.html" %}
+    {% include "accounts/_notifications.html" %}
+    {% include "accounts/_email.html" %}
+    {% include "accounts/_password.html" %}
+</div>
+{% endblock %}
+
+{% block extra_body %}
+<div id="toasts" aria-live="polite"></div>
+<script src="{% static 'js/toast.js' %}" defer></script>
+<script src="{% static 'js/chime.js' %}" defer></script>
+<script src="{% static 'accounts/notifications.js' %}" defer></script>
+{% endblock %}

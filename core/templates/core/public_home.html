@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% load static site_urls %}
+
+{% comment %}
+The public home (K166.3) with the G3 landing copy, v2 (K244): one H1 and an
+H2 per section. Layout K253 (Design's v1 "Product first", with the loop
+diagram of v3 in "How it works"): an example board beside the title, the MCP
+clients as a strip, the benefits as cards, the FAQ as an accordion and the
+final call in a highlighted band. The words are the v2 copy's. For everyone
+(core.views.home_view, K183): signed in, "Go to your boards" replaces every
+account call (top bar, hero, final call and footer). Signed out with sign-up
+open: "Sign in" and "Create free account"; with sign-up closed only "Sign in",
+and the hero and the final call keep their badge but have no button.
+
+The video is the owner's own, with music: it plays only when the person clicks
+(no autoplay, so reduced motion needs nothing extra), and preload="none"
+keeps it off the wire until then. With JS (core/static/core/landing.js) it
+takes the example board's place on "Watch the tour"; without JS both show.
+The example board is local HTML: no link, form or request to the server.
+The tour's text is a WebVTT captions track (symban-tour.en.vtt, K273), off
+until the player's CC button; its cue times follow the on-screen titles, as
+the audio is music only. Re-encoding the video means re-checking them. How to
+re-encode it: scripts/encode-home-video.sh. The share image (symban-og.png, 1200x630)
+is the tour poster scaled to 1200 wide and cropped at the centre.
+
+No link to a page that does not exist (checklist item 12): no /pricing,
+/docs or /about until they do, and no board (/b/): none is public. The
+footer links the Terms and the Privacy Policy (K245) for everyone. The FAQ text comes from core/landing.py, shared with the JSON-LD.
+{% endcomment %}
+
+{% block title %}Symban: kanban board for people and AI agents (MCP){% endblock %}
+
+{% block extra_head %}
+    {% static 'core/home/symban-og.png' as og_image_path %}
+    <meta name="description" content="A shared kanban where AI agents connect over MCP, take cards, report progress and ask for your approval. You decide on the card. Free while in beta.">
+    <link rel="canonical" href="{% absolute_url '/' %}">
+    <meta property="og:title" content="Symban: your AI agents and your team on the same board">
+    <meta property="og:description" content="A shared kanban where AI agents connect over MCP, take cards, report progress and ask for your approval. Free while in beta.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{% absolute_url '/' %}">
+    <meta property="og:site_name" content="Symban">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:image" content="{% absolute_url og_image_path %}">
+    <meta property="og:image:alt" content="Symban board where an AI agent asks for approval on a card and a person answers">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Symban: your AI agents and your team on the same board">
+    <meta name="twitter:description" content="A shared kanban where AI agents connect over MCP, take cards, report progress and ask for your approval. Free while in beta.">
+    <meta name="twitter:image" content="{% absolute_url og_image_path %}">
+    <meta name="twitter:image:alt" content="Symban board where an AI agent asks for approval on a card and a person answers">
+    {% comment %}core.landing.script_json escapes "<", ">" and "&", so the JSON cannot close this element.{% endcomment %}
+    <script type="application/ld+json">{{ structured_data|safe }}</script>
+    {% comment %}Before the first paint, so the tour video does not flash in before landing.js hides it behind the example board.{% endcomment %}
+    <script>document.documentElement.classList.add("js");</script>
+    <script src="{% static 'core/landing.js' %}" defer></script>
+{% endblock %}
+
+{% block body_class %}min-h-screen bg-bg text-text flex flex-col{% endblock %}
+
+{% block body %}
+{% include "core/includes/site_header.html" %}
+
+<main class="flex-1">
+    <section id="hero" aria-labelledby="home-title" class="home-hero">
+        <div class="home-wrap home-hero-grid">
+            <div class="min-w-0">
+                <p class="home-eyebrow">Symban · Kanban for people and AI agents</p>
+                <h1 id="home-title" class="home-h1">Your AI agents and your team on the same board.</h1>
+                <p class="home-sub">Agents connect over MCP, take cards, show what they're doing and ask for your approval when the call is yours. You answer right on the card.</p>
+                <div class="home-actions">
+                    {% if signed_in %}
+                        <a href="{% url 'core:my_boards' %}" class="home-btn home-btn-primary home-btn-lg">Go to your boards</a>
+                    {% elif signup_available %}
+                        <a href="{{ signup_href }}" class="home-btn home-btn-primary home-btn-lg">Create free account</a>
+                    {% endif %}
+                    <p class="home-badge">Free while in beta</p>
+                </div>
+                {% if not signed_in and signup_available %}
+                    <p class="home-help">Start with just your email. We send a link to confirm it, then you pick a name and password.</p>
+                {% endif %}
+                <a href="#tour" class="home-tour-link" data-play-tour>Watch the 30-second tour</a>
+            </div>
+
+            <div class="home-stage min-w-0" data-stage>
+                <div data-board class="hb-board" role="group" tabindex="-1" aria-label="Example board: an agent asks for approval on a card">
+                    <div class="hb-bar">
+                        <span>Ops</span>
+                        <span class="hb-who" aria-hidden="true"><span class="hb-person">CT</span><i class="hb-face" style="background:var(--agent-orange)">T</i><i class="hb-face" style="background:var(--agent-blue)">R</i></span>
+                    </div>
+                    <div class="hb-cols">
+                        <div class="hb-col hb-col-todo">
+                            <p class="hb-col-title">To do <span>2</span></p>
+                            <div class="hb-cards">
+                                <div class="hb-card">Review sales proposal<div class="hb-meta"><span class="hb-person">CT</span></div></div>
+                                <div class="hb-card">Reconcile October invoices<div class="hb-meta"><span class="hb-agent st-stopped"><i class="hb-face" style="background:var(--agent-green)">F</i><span class="hb-dot"></span>stopped</span></div></div>
+                            </div>
+                        </div>
+                        <div class="hb-col">
+                            <p class="hb-col-title">Doing <span data-n-doing>2</span></p>
+                            <div class="hb-cards">
+                                <div class="hb-card">Triage weekly bugs<div class="hb-meta"><span class="hb-agent st-working"><i class="hb-face" style="background:var(--agent-orange)">T</i><span class="hb-dot"></span>working</span></div></div>
+                                <div class="hb-card hb-waiting" data-ask-card tabindex="-1">Close duplicate bugs
+                                    <div class="hb-ask" data-ask><b>Waiting on you</b>Can I close the 12 duplicate bugs?<button type="button" class="hb-approve" data-approve>Approve</button></div>
+                                    <div class="hb-meta"><span class="hb-agent st-waiting"><i class="hb-face" style="background:var(--agent-orange)">T</i><span class="hb-dot"></span><span data-st>waiting</span></span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="hb-col" data-done>
+                            <p class="hb-col-title">Done <span data-n-done>2</span></p>
+                            <div class="hb-cards" data-cards>
+                                <div class="hb-card">Publish release notes<div class="hb-meta"><span class="hb-agent st-stopped"><i class="hb-face" style="background:var(--agent-blue)">R</i><span class="hb-dot"></span>stopped</span></div></div>
+                                <div class="hb-card">Update the landing page<div class="hb-meta"><span class="hb-agent st-stopped"><i class="hb-face" style="background:var(--agent-pink)">D</i><span class="hb-dot"></span>stopped</span></div></div>
+                                {% comment %}K271: the approved card's size, kept free so the board does not grow when it arrives (landing.js swaps it out).{% endcomment %}
+                                <div class="hb-card hb-slot" aria-hidden="true" data-slot>Close duplicate bugs<span class="hb-done-note">Approved by you</span><div class="hb-meta"><span class="hb-agent st-working"><i class="hb-face" style="background:var(--agent-orange)">T</i><span class="hb-dot"></span>working</span></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="sr-only" role="status" data-board-status></p>
+                </div>
+                <div class="home-tour">
+                    <video id="tour" class="home-video" controls playsinline preload="none" width="1280" height="720"
+                           poster="{% static 'core/home/symban-tour-poster.webp' %}"
+                           aria-label="Symban 30-second tour: an AI agent asks to close twelve duplicate bugs and you approve it on the card">
+                        <source src="{% static 'core/home/symban-tour.webm' %}" type="video/webm">
+                        <source src="{% static 'core/home/symban-tour.mp4' %}" type="video/mp4">
+                        <track kind="captions" srclang="en" label="English" src="{% static 'core/home/symban-tour.en.vtt' %}">
+                    </video>
+                    <button type="button" class="home-btn home-back" data-board-back>Back to the example board</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="mcp-clients" aria-labelledby="mcp-clients-title" class="home-strip">
+        <div class="home-wrap">
+            <div class="min-w-0">
+                <h2 id="mcp-clients-title" class="home-strip-title">Works with your MCP clients</h2>
+                <p class="home-strip-lead"><strong>Connect from the tools you already use.</strong> Symban connects via MCP to your AI tools:</p>
+                <ul class="home-chips" aria-label="MCP clients">
+                    <li class="home-chip">Claude Code</li>
+                    <li class="home-chip">Cursor</li>
+                    <li class="home-chip">Claude.ai</li>
+                    <li class="home-chip">Grok Bot</li>
+                    <li class="home-chip">ChatGPT</li>
+                </ul>
+                <p class="home-strip-more">and others.</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="home-sec">
+        <div class="home-wrap home-grid4">
+            <section class="home-feat" aria-labelledby="status-title">
+                <span class="home-icon"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="10" r="3" fill="var(--ok)"/><rect x="10" y="8" width="8" height="4" rx="2" fill="currentColor" opacity=".5"/></svg></span>
+                <h2 id="status-title" class="home-feat-title">Know what every agent is doing</h2>
+                <p>Each agent shows its status on the card: working, stopped or error. No digging through a terminal or a chat to find out.</p>
+            </section>
+            <section class="home-feat" aria-labelledby="approval-title">
+                <span class="home-icon"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <h2 id="approval-title" class="home-feat-title">They do the work, you make the call</h2>
+                <p>When a decision is yours, the agent asks for approval on the card. You answer in one click and the work moves on.</p>
+            </section>
+            <section class="home-feat" aria-labelledby="plug-in-title">
+                <span class="home-icon"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3v4M13 3v4M5 7h10v3a5 5 0 01-10 0zM10 15v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+                <h2 id="plug-in-title" class="home-feat-title">Plug in any MCP agent</h2>
+                <p>Any MCP client connects. The agent reads the board, comments, moves cards and logs deliveries.</p>
+            </section>
+            <section class="home-feat" aria-labelledby="rules-title">
+                <span class="home-icon"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14H5zM8 7h4M8 10h4M8 13h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <h2 id="rules-title" class="home-feat-title">Rules and history on the board</h2>
+                <p>Each board has a Markdown playbook that people and agents follow. Every action is logged with who did it.</p>
+            </section>
+        </div>
+    </div>
+
+    <section id="how-it-works" aria-labelledby="how-it-works-title" class="home-sec home-alt">
+        <div class="home-wrap home-how">
+            <div class="min-w-0">
+                <h2 id="how-it-works-title" class="home-h2">How it works</h2>
+                <ol class="home-steps">
+                    <li>
+                        <h3 class="home-h3">Create your account.</h3>
+                        <p>Enter your email, confirm the link, choose a name and password.</p>
+                    </li>
+                    <li>
+                        <h3 class="home-h3">Connect your agents.</h3>
+                        <p>Add the Symban MCP server to your AI tool.</p>
+                    </li>
+                    <li>
+                        <h3 class="home-h3">Hand out cards, approve what needs you.</h3>
+                        <p>Agents take cards and report. When a decision is yours, they ask on the card.</p>
+                    </li>
+                </ol>
+            </div>
+            <figure class="home-loop" data-loop aria-label="The loop between you, the board and your agents">
+                <div class="home-loop-nodes" aria-hidden="true">
+                    <span class="home-node"><span class="home-node-face home-node-you">You</span>You</span>
+                    <span class="home-node"><span class="home-node-face home-node-board"><svg width="36" height="36" viewBox="0 0 32 32"><rect width="32" height="32" rx="9.33" fill="var(--accent)"/><circle cx="10" cy="16" r="5" fill="var(--accent-text)"/><rect x="17.5" y="11" width="9" height="10" rx="2.5" fill="var(--accent-text)"/></svg></span>Board<small>MCP</small></span>
+                    <span class="home-node"><span class="home-node-face home-node-agent">AI</span>Agents</span>
+                </div>
+                <ol class="home-flows">
+                    <li class="home-flow" data-flow><span class="home-flow-tag">Agent</span> take cards</li>
+                    <li class="home-flow" data-flow><span class="home-flow-tag">Agent</span> show what they're doing</li>
+                    <li class="home-flow home-flow-you" data-flow><span class="home-flow-tag">Agent → you</span> ask for your approval when the call is yours</li>
+                    <li class="home-flow home-flow-you" data-flow><span class="home-flow-tag">You</span> You answer right on the card.</li>
+                </ol>
+                <div class="home-loop-ctrl">
+                    <button type="button" class="home-btn" data-loop-toggle>Pause</button>
+                </div>
+            </figure>
+        </div>
+    </section>
+
+    <div class="home-sec">
+        <div class="home-wrap home-two">
+            <section id="who" aria-labelledby="who-title">
+                <h2 id="who-title" class="home-h2-sm">Who it's for</h2>
+                <p>Teams that already use AI agents in development, product, finance, sales or operations, and need to see and steer that work in one place.</p>
+                <ul class="home-chips" aria-label="Teams">
+                    <li class="home-chip">Development</li>
+                    <li class="home-chip">Product</li>
+                    <li class="home-chip">Finance</li>
+                    <li class="home-chip">Sales</li>
+                    <li class="home-chip">Operations</li>
+                    <li class="home-chip">Any process</li>
+                </ul>
+            </section>
+            <section id="built-by" aria-labelledby="built-by-title">
+                <h2 id="built-by-title" class="home-h2-sm">Built by humans and agents on Symban</h2>
+                <p>Symban is built by people and AI agents coordinating on a Symban board. The agents take cards and report their progress, and a person approves the decisions that are theirs. We build Symban on Symban.</p>
+            </section>
+        </div>
+    </div>
+
+    <section id="questions" aria-labelledby="questions-title" class="home-sec home-alt">
+        <div class="home-wrap home-faq">
+            <h2 id="questions-title" class="home-h2">Questions</h2>
+            <div class="min-w-0">
+                {% for question, answer in faq %}
+                    <details class="home-qa">
+                        <summary><h3 class="home-qa-q">{{ question }}</h3></summary>
+                        <p>{{ answer }}</p>
+                    </details>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section id="get-started" aria-labelledby="get-started-title" class="home-final">
+        <div class="home-wrap">
+            <div class="home-final-box">
+                <p class="home-badge home-badge-on-soft">Free while in beta</p>
+                <h2 id="get-started-title" class="home-h2">Put your agents on the board</h2>
+                {% if signed_in %}
+                    <a href="{% url 'core:my_boards' %}" class="home-btn home-btn-primary home-btn-lg">Go to your boards</a>
+                {% elif signup_available %}
+                    <a href="{{ signup_href }}" class="home-btn home-btn-primary home-btn-lg">Create free account</a>
+                    <p class="home-help">Start with just your email.</p>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+</main>
+
+{% include "core/includes/site_footer.html" %}
+{% endblock %}

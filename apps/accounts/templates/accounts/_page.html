@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+    {% comment %}
+    The password reset pages (K117): the login card (core/login.html) with
+    a visible h1 (#page-title). A page adds classes to the card in
+    `card_class` (the success page centres its text).
+    {% endcomment %}
+    <div class="grid min-h-[60vh] place-items-center">
+        <section class="w-full max-w-sm rounded-[var(--radius-lg)] border border-border bg-surface p-6{% block card_class %}{% endblock %} shadow-[var(--shadow)]" aria-labelledby="page-title">
+            <div class="flex justify-center">{% include "core/includes/logo.html" %}</div>
+            {% block card %}{% endblock %}
+        </section>
+    </div>
+{% endblock %}

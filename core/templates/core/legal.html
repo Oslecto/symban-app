@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load site_urls %}
+
+{% comment %}
+The Terms of Service and the Privacy Policy (K245): the approved Markdown
+rendered by core/legal.py, whose "# " heading is the page's only h1. The
+.legal styles (app.css) bring back the spacing Tailwind's preflight resets.
+{% endcomment %}
+
+{% block title %}{{ title }} · Symban{% endblock %}
+
+{% block extra_head %}
+    <link rel="canonical" href="{% absolute_url request.path %}">
+{% endblock %}
+
+{% block content %}
+    <article class="legal">{{ text }}</article>
+{% endblock %}

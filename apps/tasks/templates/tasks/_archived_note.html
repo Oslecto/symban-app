@@ -1,0 +1,6 @@
+{% comment %}The v6 .archived-note at the top of an archived task's modal; empty otherwise, so the archive answer can swap it in or out of band.{% endcomment %}
+<div id="task-archived-note"{% if oob %} hx-swap-oob="true"{% endif %}{% if not task.archived %} hidden{% endif %}>
+    {% if task.archived %}
+        <p class="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[var(--radius)] border border-wait-border bg-wait-soft px-3 py-2 text-[13px] font-semibold text-wait">This task is archived. <span class="font-normal">It is hidden from the board; Restore puts it back at the bottom of {{ task.column_name }}.</span></p>
+    {% endif %}
+</div>

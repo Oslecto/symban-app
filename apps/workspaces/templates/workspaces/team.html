@@ -1,0 +1,119 @@
+{% extends "core/settings/base.html" %}
+{% load site_urls %}
+
+{% comment %}
+A team's page under Settings › Teams (K421, K409.7; K409 prototype v2 "Time"). Sections, each
+with its own action, destructive last: Name (Owners rename), People (Owners and the team's
+leaders add, mark leaders and remove), the boards of the team the reader opens, Delete team
+(Owners). Everyone in the workspace reads it ("View only" without the controls). A long name
+with no spaces wraps (K419 review: it overflowed at 360px).
+Params: page (TeamsPage; page.selected is this team).
+{% endcomment %}
+{% block title %}{{ page.selected.name }} · Teams · Settings · Symban{% endblock %}
+{% block settings_nav %}{% include "core/settings/_nav.html" with current="teams" subpage=True %}{% endblock %}
+{% block crumb %}{% url 'core:settings' as settings_url %}{% include "boards/_crumb.html" with label="Settings" href=settings_url %}{% url 'workspaces:teams' as teams_url %}{% include "boards/_crumb.html" with label="Teams" href=teams_url %}{% include "boards/_crumb.html" with label=page.selected.name %}{% endblock %}
+{% block back %}<a href="{% url 'workspaces:teams' %}" class="inline-flex min-h-11 items-center text-[13px] font-medium text-text-2 hover:text-text md:hidden">‹ Teams</a>{% endblock %}
+{% block settings_content %}
+{% with team=page.selected %}
+<div class="flex flex-wrap items-start gap-3">
+    <div class="min-w-0 flex-1 space-y-1">
+        <h1 class="text-xl font-semibold tracking-[-0.02em] text-text [overflow-wrap:anywhere]">{{ team.name }}</h1>
+        <p class="text-[13.5px] text-text-2">{{ team.people|length }} {{ team.people|length|pluralize:"person,people" }} · {{ team.boards|length }} board{{ team.boards|length|pluralize }}</p>
+    </div>
+    {% if team.can_manage %}
+        <span class="inline-flex items-center rounded-full border border-accent bg-accent-soft px-2 text-[11px] font-semibold leading-[18px] text-accent">You can manage</span>
+    {% else %}
+        <span class="inline-flex items-center rounded-full border border-border bg-surface-2 px-2 text-[11px] font-semibold leading-[18px] text-text-2">View only</span>
+    {% endif %}
+</div>
+
+{% if page.is_owner %}
+    <section aria-labelledby="team-name-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+        <h2 id="team-name-heading" class="text-[15px] font-semibold text-text">Name</h2>
+        <form method="post" action="{% url 'workspaces:rename_team' team.id %}" class="flex flex-wrap items-end gap-2">
+            {% csrf_token %}
+            <div class="flex min-w-0 flex-[1_1_10rem] flex-col gap-1">
+                <label for="team-rename" class="sr-only">Team name</label>
+                <input id="team-rename" name="name" required maxlength="80" value="{{ team.name }}" class="min-h-[38px] w-full min-w-0 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 text-[13.5px] text-text">
+            </div>
+            <button type="submit" class="min-h-[40px] rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text">Rename</button>
+        </form>
+    </section>
+{% endif %}
+
+<section aria-labelledby="team-people-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <div>
+        <h2 id="team-people-heading" class="text-[15px] font-semibold text-text">People</h2>
+        <p class="text-xs text-text-3">Leaders open and manage every board of their team.</p>
+    </div>
+    {% if team.people %}
+        <ul class="agents-rows" aria-label="People of {{ team.name }}">
+            {% for member in team.people %}
+                {% with person=member.person %}
+                <li data-person="{{ person.id }}" class="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
+                    <span class="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold text-white" style="background-color: {{ person.color }}" aria-hidden="true">{{ person.initials }}</span>
+                    <span class="min-w-0 flex-[1_1_10rem]">
+                        <strong class="block truncate text-[13.5px] font-semibold text-text">{{ person.display_name }}</strong>
+                        <span class="block text-[12.5px] text-text-2 [overflow-wrap:anywhere]">{% if member.is_leader %}Leader: opens every board of the team{% else %}Member{% endif %}{% if member.also_in %} · also in {{ member.also_in|join:", " }}{% endif %}</span>
+                    </span>
+                    {% if team.can_manage %}
+                        <form method="post" action="{% url 'workspaces:set_team_leader' team.id person.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="leader" value="{{ member.is_leader|yesno:'0,1' }}">
+                            <button type="submit" aria-pressed="{{ member.is_leader|yesno:'true,false' }}" class="min-h-[38px] rounded-[var(--radius-sm)] border {% if member.is_leader %}border-accent bg-accent-soft text-accent{% else %}border-border bg-surface text-text{% endif %} px-3 text-[13px] font-medium hover:border-border-strong">Leader<span class="sr-only">: {{ person.display_name }}</span></button>
+                        </form>
+                        <form method="post" action="{% url 'workspaces:remove_team_member' team.id person.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="min-h-[38px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-err hover:border-border-strong">Remove<span class="sr-only"> {{ person.display_name }} from {{ team.name }}</span></button>
+                        </form>
+                    {% elif member.is_leader %}
+                        <span class="inline-flex items-center rounded-full border border-accent bg-accent-soft px-2 text-[11px] font-semibold leading-[18px] text-accent">Leader</span>
+                    {% endif %}
+                </li>
+                {% endwith %}
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-[13px] text-text-2">No people yet.</p>
+    {% endif %}
+    {% if team.can_manage and team.addable %}
+        <form method="post" action="{% url 'workspaces:add_team_member' team.id %}" class="flex flex-wrap items-end gap-2">
+            {% csrf_token %}
+            <div class="flex min-w-0 flex-[1_1_10rem] flex-col gap-1">
+                <label for="team-add" class="text-[12.5px] font-medium text-text-2">Add a person</label>
+                <select id="team-add" name="person_id" class="min-h-[38px] w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 text-[13px] text-text">
+                    {% for person in team.addable %}<option value="{{ person.id }}">{{ person.display_name }}</option>{% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="min-h-[38px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">Add</button>
+        </form>
+    {% endif %}
+</section>
+
+<section aria-labelledby="team-boards-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <h2 id="team-boards-heading" class="text-[15px] font-semibold text-text">Boards of this team</h2>
+    {% if team.boards %}
+        <ul class="flex flex-wrap gap-2" aria-label="Boards of {{ team.name }}">
+            {% for board in team.boards %}
+                <li class="min-w-0 max-w-full"><a href="{% board_url board.id board.name %}" class="inline-flex min-h-[38px] max-w-full items-center gap-1.5 rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong [overflow-wrap:anywhere]">{% if board.visibility == "private" %}{% include "boards/_lock_icon.html" %}<span class="sr-only">Private: </span>{% endif %}{{ board.name }}</a></li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-[13px] text-text-2">No boards yet. Choose this team when you create a board, or on a board's Access page.</p>
+    {% endif %}
+</section>
+
+{% if page.is_owner %}
+    <section aria-labelledby="team-delete-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+        <div>
+            <h2 id="team-delete-heading" class="text-[15px] font-semibold text-text">Delete team</h2>
+            <p class="text-xs text-text-3">A team with boards stays until its boards move to another team or access.</p>
+        </div>
+        <form method="post" action="{% url 'workspaces:delete_team' team.id %}" class="flex justify-end">
+            {% csrf_token %}
+            <button type="submit" class="min-h-[40px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-err hover:border-border-strong">Delete team<span class="sr-only"> {{ team.name }}</span></button>
+        </form>
+    </section>
+{% endif %}
+{% endwith %}
+{% endblock %}

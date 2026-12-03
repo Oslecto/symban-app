@@ -1,0 +1,43 @@
+{% comment %}
+The Rules tab of an email integration (K136.3): how an email becomes a task
+(fixed, no template), the column new tasks go to, what a reply in the
+email's thread does, what it does when that task is done, and whether
+attachments are kept. Saved through update_integration, the MCP tool's use
+case. Params: integration, columns, max_attachments, max_attachment_bytes, email_settings, rules_error.
+{% endcomment %}<form method="post" action="{% url 'integrations:email_rules' integration.id %}">
+    {% csrf_token %}
+    {% if rules_error %}<div class="integration-section pb-0"><p id="rules-error" role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">{{ rules_error }}</p></div>{% endif %}
+    <div class="integration-section">
+        <h2 class="text-sm font-semibold text-text">How an email becomes a task</h2>
+        <ul class="email-mapping text-[13px] text-text">
+            <li>Subject → title, without "Re:" or "Fwd:"</li>
+            <li>Body → description, with "From:" on top</li>
+            <li>Attachments → task attachments, up to {{ max_attachments }} of {{ max_attachment_bytes|filesizeformat }} each</li>
+            <li>A reply → a comment, without the quoted email</li>
+        </ul>
+        <p class="text-xs text-text-2">Tasks from email are assigned to nobody: no agent is started.</p>
+        <div class="max-w-sm">
+            <label for="email-rules-column" class="mb-1 block text-xs font-semibold text-text-2">New tasks go to</label>
+            <select id="email-rules-column" name="column_id" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                {% for column in columns %}<option value="{{ column.id }}"{% if column.id == integration.column_id %} selected{% endif %}>{{ column.name }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+    <fieldset class="integration-section">
+        <legend class="float-left mb-1 w-full text-sm font-semibold text-text">A reply in the same thread</legend>
+        <label class="cw-choice"><input type="radio" name="replies" value="comment"{% if email_settings.replies == "comment" %} checked{% endif %}><span><span class="block font-semibold text-text">Comments on its task</span><span class="block text-xs text-text-2">One task per thread, with the whole conversation.</span></span></label>
+        <label class="cw-choice"><input type="radio" name="replies" value="new"{% if email_settings.replies == "new" %} checked{% endif %}><span><span class="block font-semibold text-text">Creates a new task</span><span class="block text-xs text-text-2">Every email is a task of its own.</span></span></label>
+    </fieldset>
+    <fieldset class="integration-section">
+        <legend class="float-left mb-1 w-full text-sm font-semibold text-text">When the thread's task is already done</legend>
+        <label class="cw-choice"><input type="radio" name="on_grouped_done" value="reopen"{% if integration.on_grouped_done == "reopen" %} checked{% endif %}><span><span class="block font-semibold text-text">Reopen it in {{ integration.column.name }} and add the reply</span><span class="block text-xs text-text-2">Keeps one task per thread.</span></span></label>
+        <label class="cw-choice"><input type="radio" name="on_grouped_done" value="new"{% if integration.on_grouped_done == "new" %} checked{% endif %}><span><span class="block font-semibold text-text">Create a new task</span><span class="block text-xs text-text-2">The done task stays as it was.</span></span></label>
+        <p class="text-xs text-text-2">Only when replies comment. An archived task always gets a new task.</p>
+    </fieldset>
+    <div class="integration-section">
+        <label class="cw-choice"><input type="checkbox" name="keep_attachments"{% if email_settings.keep_attachments %} checked{% endif %}><span><span class="block font-semibold text-text">Keep attachments</span><span class="block text-xs text-text-2">Off: only the text becomes the task.</span></span></label>
+    </div>
+    <div class="integration-section items-end">
+        <button type="submit" class="ai-btn ai-btn-primary">Save rules</button>
+    </div>
+</form>

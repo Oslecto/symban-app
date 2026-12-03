@@ -1,0 +1,6 @@
+{% comment %}
+A label pill (K158.2). `color` is a palette key; the paint is only
+var(--label-<key>), so the text and fill stay the pair measured in
+core/static/css/app.css. `large` is the open card; the board card is small.
+{% endcomment %}
+<span class="label{% if large %} label-lg{% endif %}" style="--c: var(--label-{{ color }})"><span>{{ name }}</span></span>

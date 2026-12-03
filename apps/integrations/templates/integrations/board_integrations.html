@@ -1,0 +1,58 @@
+{% extends "boards/settings_base.html" %}
+{% load static %}
+{% comment %}
+Settings › Integrations (K418, K409.4; K409 prototype v2 "Integrations"): the board's
+integrations, in place of the workspace's Integrations area (K134.5, K140). Each row is a
+link to the integration's page; On/Off stays one click on the row (default 7), posting
+to set_enabled with view=list to come back here. "New integration" is a link to ?new,
+which renders the page with the modal open, so it works without JS;
+integrations/integrations.js opens it in place (showModal).
+Params: board, rows ((Integration, preset, status) each), columns, presets, form_data,
+new_error, open_dialog.
+{% endcomment %}
+{% block section_title %}Integrations{% endblock %}
+{% block extra_head %}{{ block.super }}<script src="{% static 'integrations/integrations.js' %}" defer></script>{% endblock %}
+{% block crumb %}{% include "boards/_crumb.html" with label="Integrations" href="" %}{% endblock %}
+{% block settings_content %}
+<div class="flex flex-wrap items-start gap-3">
+    <div class="min-w-0 flex-1 space-y-1">
+        <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Integrations</h1>
+        <p class="text-[13.5px] text-text-2">Bring requests into {{ board.name }} from another tool, a public form or an email address. Each integration shows as the author of the tasks it creates.</p>
+    </div>
+    <a id="new-integration" href="{% url 'integrations:board' board.pk %}?new=1" data-opens="new-integration-dialog" aria-haspopup="dialog"
+       class="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-[34px]">New integration</a>
+</div>
+{% if rows %}
+    <ul class="agents-rows rounded-[var(--radius)] border border-border bg-surface p-1" aria-label="Integrations of {{ board.name }}">
+        {% for integration, preset, status in rows %}
+            <li data-integration-row="{{ integration.id }}" class="flex items-center gap-1">
+                <a href="{% url 'integrations:detail' board.pk integration.id %}" class="agent-row min-w-0 flex-1">
+                    <span class="integration-badge" aria-hidden="true">{{ preset.badge }}</span>
+                    <span class="min-w-0">
+                        <strong class="block truncate text-[13.5px] font-semibold text-text">{{ integration.name }}</strong>
+                        <span class="block truncate text-[12.5px] text-text-2">{{ preset.summary }} · new tasks go to {{ integration.column.name }}</span>
+                    </span>
+                    <span class="flex items-center gap-3">
+                        <span class="integration-when text-xs text-text-2">{% if integration.last_delivery_at %}{{ integration.last_delivery_at|timesince }} ago{% else %}No deliveries yet{% endif %}</span>
+                        {% include "integrations/_status.html" %}
+                    </span>
+                </a>
+                {% if status.value == "on" or status.value == "off" or status.value == "needs_spam_check" %}
+                    <form method="post" action="{% url 'integrations:set_enabled' integration.id %}" class="flex-none pr-1">
+                        {% csrf_token %}
+                        <input type="hidden" name="enabled" value="{% if integration.enabled %}0{% else %}1{% endif %}">
+                        <input type="hidden" name="view" value="list">
+                        <button type="submit" class="ai-btn" aria-label="{% if integration.enabled %}Turn off{% else %}Turn on{% endif %} {{ integration.name }}">{% if integration.enabled %}Turn off{% else %}Turn on{% endif %}</button>
+                    </form>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <div class="space-y-1 rounded-[var(--radius)] border border-dashed border-border-strong bg-surface px-4 py-4 text-[13px] text-text-2">
+        <p><strong class="font-semibold text-text">No integrations on {{ board.name }} yet.</strong> Turn a form, an email address or another tool into cards on this board.</p>
+        <p>Your AI can also create one with <code class="font-[family-name:var(--mono)]">create_integration</code>.</p>
+    </div>
+{% endif %}
+{% include "integrations/_new_dialog.html" %}
+{% endblock %}

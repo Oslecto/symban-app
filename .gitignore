@@ -1,0 +1,63 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+build/
+dist/
+
+.venv/
+venv/
+env/
+
+.env
+.env.local
+*.local.env
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Pytest / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.cache/
+
+# mypy / ruff / import-linter
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+
+# uv
+.uv/
+
+# Claude Code workspace: local settings stay private; shared subagents are versioned.
+.claude/*
+!.claude/agents/
+
+# Local reference material (sibling project notes) — never committed.
+.ref/
+
+# Task attachments stored locally in dev (K85)
+.attachments/
+
+# Playwright traces and screenshots of failed e2e tests (K286)
+test-results/
+
+# Tailwind CSS built by scripts/tailwind.py (K90.2)
+core/static/css/tailwind.css

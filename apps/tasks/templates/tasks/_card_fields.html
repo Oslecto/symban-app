@@ -1,0 +1,16 @@
+{% comment %}
+The open card's Fields section (K257.3, Design's option A): one editor per
+active field of the board but the long texts (read mode with Edit since
+K268, tasks/_card_field.html), which sit under the
+description (#task-long-fields in tasks/_modal.html). On a phone it comes
+after the description and before the comments (order-2); from md up, in
+the rail. A board with no fields at all shows how to add some; one with
+only long texts shows no section. tasks/live.js swaps it when someone else
+changes a value (never while an editor has focus).
+{% endcomment %}
+{% if card_fields.rail or not card_fields.long %}
+<section id="task-fields" aria-labelledby="task-fields-title" class="order-2 space-y-2">
+    <h3 id="task-fields-title" class="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">Fields</h3>
+    {% for field in card_fields.rail %}{% include "tasks/_card_field.html" with error="" status="" timeline_oob=None %}{% empty %}<p class="text-xs text-text-2">This board has no fields. Add them in Board settings.</p>{% endfor %}
+</section>
+{% endif %}

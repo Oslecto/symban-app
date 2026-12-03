@@ -1,0 +1,45 @@
+<section id="account-email" aria-labelledby="account-email-heading" class="mb-4 rounded-[var(--radius-lg)] border border-border bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+    <h2 id="account-email-heading" class="text-base font-semibold tracking-[-0.01em] text-text">Email</h2>
+    <p class="mb-4 text-[13.5px] text-text-2">You sign in with this email. A new address only takes effect after you confirm it from that inbox.</p>
+    <div class="mb-3.5 max-w-[440px]">
+        <span id="account-current-email" class="mb-1.5 block text-[13px] font-semibold text-text">Current email</span>
+        <div class="flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border border-border bg-surface-2 px-[11px] py-2" aria-labelledby="account-current-email">
+            <span class="break-all text-text">{{ user.email }}</span>
+            <span class="rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-semibold text-ok">Signs in</span>
+        </div>
+    </div>
+    {% if pending_email %}
+        <div id="account-email-pending" role="status" class="max-w-[560px] rounded-[var(--radius)] border border-accent bg-accent-soft px-3.5 py-3 text-[13px] text-text">
+            <p class="font-semibold">Check <span class="break-all">{{ pending_email }}</span> to confirm this change.</p>
+            <p class="mt-1 text-text-2">Your current email still works until then. The link expires if you don't use it.</p>
+            {% if email_error %}<p id="account-new-email-error" role="alert" class="mt-2 flex items-start gap-1.5 text-[12.5px] font-medium text-err"><span aria-hidden="true">⚠</span><span>{{ email_error }}</span></p>{% endif %}
+            <div class="mt-2.5 flex flex-wrap gap-2">
+                <form method="post" action="{% url 'accounts:resend_email_change' %}" hx-post="{% url 'accounts:resend_email_change' %}" hx-target="#account-email" hx-swap="outerHTML">
+                    {% csrf_token %}
+                    <button type="submit" class="min-h-[28px] rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 text-[12.5px] font-medium text-text">Resend confirmation</button>
+                </form>
+                <form method="post" action="{% url 'accounts:cancel_email_change' %}" hx-post="{% url 'accounts:cancel_email_change' %}" hx-target="#account-email" hx-swap="outerHTML">
+                    {% csrf_token %}
+                    <button type="submit" class="min-h-[28px] rounded-[var(--radius-sm)] border border-err bg-surface px-2.5 text-[12.5px] font-medium text-err">Cancel change</button>
+                </form>
+            </div>
+        </div>
+    {% else %}
+        <form method="post" action="{% url 'accounts:request_email_change' %}" hx-post="{% url 'accounts:request_email_change' %}" hx-target="#account-email" hx-swap="outerHTML" novalidate>
+            {% csrf_token %}
+            <div class="mb-3.5 max-w-[440px]">
+                <label for="account-new-email" class="mb-1.5 block text-[13px] font-semibold text-text">New email</label>
+                <input id="account-new-email" name="new_email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" value="{{ new_email }}"{% if email_error %} aria-invalid="true" aria-describedby="account-new-email-help account-new-email-error"{% else %} aria-describedby="account-new-email-help"{% endif %} class="min-h-[38px] w-full rounded-[var(--radius-sm)] border bg-surface px-[11px] text-text {% if email_error %}border-err{% else %}border-border-input{% endif %}">
+                <p id="account-new-email-help" class="mt-1.5 text-[12.5px] text-text-2">We'll send a confirmation link to this address only.</p>
+                {% if email_error %}<p id="account-new-email-error" role="alert" class="mt-1.5 flex items-start gap-1.5 text-[12.5px] font-medium text-err"><span aria-hidden="true">⚠</span><span>{{ email_error }}</span></p>{% endif %}
+            </div>
+            <div class="mb-3.5 max-w-[440px]">
+                <label for="account-email-password" class="mb-1.5 block text-[13px] font-semibold text-text">Current password</label>
+                <input id="account-email-password" name="current_password" type="password" autocomplete="current-password"{% if password_error %} aria-invalid="true" aria-describedby="account-email-password-help account-email-password-error"{% else %} aria-describedby="account-email-password-help"{% endif %} class="min-h-[38px] w-full rounded-[var(--radius-sm)] border bg-surface px-[11px] text-text {% if password_error %}border-err{% else %}border-border-input{% endif %}">
+                <p id="account-email-password-help" class="mt-1.5 text-[12.5px] text-text-2">Confirms it's you before we change how you sign in.</p>
+                {% if password_error %}<p id="account-email-password-error" role="alert" class="mt-1.5 flex items-start gap-1.5 text-[12.5px] font-medium text-err"><span aria-hidden="true">⚠</span><span>{{ password_error }}</span></p>{% endif %}
+            </div>
+            <button type="submit" class="min-h-[34px] w-full rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text sm:w-auto">Update email</button>
+        </form>
+    {% endif %}
+</section>

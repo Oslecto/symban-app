@@ -1,0 +1,144 @@
+{% extends "boards/settings_base.html" %}
+{% comment %}
+K395.6, the board's Access page (prototype "Access", alternative A); K398.4 adds teams
+(K398 prototype, screen "Access"). Who opens the board, on the page and through MCP:
+Workspace, Team (its team's people) or Private, the people added by name, who opens it
+through its team (a Team board's people; a private board's team's leaders), and the
+Owners, who open every board. The Team choice and the team field show only when the
+workspace has a team the person may give it (access.teams); the field hides while
+Workspace is checked (app.css, .access-team-field). The board's creator, its team's
+leaders and the workspace Owners change it; anyone else who opens the board reads it
+("View only", and the controls are not drawn). A change that people would stop opening
+asks first (confirm: the visibility and team asked for): the page lists them, the
+choices below show the change, and Confirm posts again with confirm=1. A private board
+keeps one member, so its last one has no Remove.
+Since K409.1 it is a page of the board's settings section (boards/settings_base.html).
+UI-only (ADR-001, Board access): MCP only applies the filter.
+Params: board, access (BoardAccess), error, confirm.
+{% endcomment %}
+{% block section_title %}Access{% endblock %}
+{% block crumb %}{% include "boards/_crumb.html" with label="Access" href="" %}{% endblock %}
+{% block settings_content %}
+    <div class="space-y-1">
+        <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Access</h1>
+        <p class="text-[13px] text-text-2">Who can open <b class="font-semibold text-text">{{ board.name }}</b>, on the page and through their MCP connections.</p>
+    </div>
+
+    {% if error %}<p role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] font-medium text-err">{{ error }}</p>{% endif %}
+    {% if not access.can_manage %}
+        <p class="rounded-[var(--radius-sm)] border border-wait-border bg-wait-soft px-3 py-2 text-[13px] text-text"><b class="font-semibold text-wait">View only.</b> The board's creator, its team's leaders or a workspace Owner can change who opens it.</p>
+    {% endif %}
+
+    <section aria-labelledby="access-who-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+        <h2 id="access-who-heading" class="text-[15px] font-semibold text-text">Who can open it</h2>
+        {% if confirm %}
+            <div role="alertdialog" aria-labelledby="access-confirm-heading" class="space-y-3 rounded-[var(--radius-sm)] border border-wait-border bg-wait-soft p-3">
+                <h3 id="access-confirm-heading" class="text-[13.5px] font-semibold text-text">{{ access.losing|length }} {{ access.losing|length|pluralize:"person,people" }} will lose access</h3>
+                <ul class="text-[13px] text-text-2">{% for person in access.losing %}<li>{{ person.display_name }}</li>{% endfor %}</ul>
+                <p class="text-xs text-text-2">{% if confirm.0 == "team" %}Only its team, the people added to this board and the workspace Owners will open it, here and through MCP.{% else %}Only the people added to this board{% if confirm.1 %}, its team's leaders{% endif %} and the workspace Owners will open it, here and through MCP.{% endif %}</p>
+                <form method="post" action="{% url 'boards:access_visibility' board.pk %}" class="flex flex-wrap justify-end gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="visibility" value="{{ confirm.0 }}">
+                    <input type="hidden" name="team" value="{{ confirm.1|default_if_none:'' }}">
+                    <input type="hidden" name="confirm" value="1">
+                    <a href="{% url 'boards:access' board.pk %}" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong sm:min-h-0">Cancel</a>
+                    <button type="submit" autofocus class="min-h-11 rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-0">{% if confirm.0 == "team" %}Make it a team board{% else %}Make it private{% endif %}</button>
+                </form>
+            </div>
+        {% endif %}
+        <form method="post" action="{% url 'boards:access_visibility' board.pk %}" class="space-y-3">
+            {% csrf_token %}
+            <fieldset>
+                <legend class="sr-only">Who can open it</legend>
+                <div class="grid gap-2 {% if access.teams %}sm:grid-cols-3{% else %}sm:grid-cols-2{% endif %}">
+                    {% with current=confirm.0|default:access.visibility disabled=access.can_manage|yesno:",disabled" %}
+                        {% include "boards/_visibility_choice.html" with value="workspace" title="Workspace" text="Everyone in the workspace" %}
+                        {% if access.teams %}
+                            {% include "boards/_visibility_choice.html" with value="team" title="Team" text="One team, plus people you add" %}
+                        {% endif %}
+                        {% include "boards/_visibility_choice.html" with value="private" title="Private" text="Only the people added and the Owners" %}
+                    {% endwith %}
+                </div>
+            </fieldset>
+            {% if access.teams %}
+                <div class="access-team-field space-y-1">
+                    <label for="access-team" class="block text-xs font-semibold text-text-2">Team <span class="font-normal">(needed for Team; optional for Private: its leaders also open it)</span></label>
+                    <select id="access-team" name="team"{% if not access.can_manage %} disabled{% endif %} class="min-h-11 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text sm:min-h-0">
+                        <option value="">No team</option>
+                        {% for choice in access.teams %}<option value="{{ choice.id }}"{% if confirm %}{% if choice.id == confirm.1 %} selected{% endif %}{% elif choice.id == access.team.id %} selected{% endif %}>{{ choice.name }}</option>{% endfor %}
+                    </select>
+                </div>
+            {% endif %}
+            {% if access.can_manage %}
+                <div class="flex justify-end">
+                    <button type="submit" class="min-h-11 rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-0">Save</button>
+                </div>
+            {% endif %}
+        </form>
+        {% if access.visibility == "workspace" %}
+            <p class="rounded-[var(--radius)] border border-dashed border-border-strong px-3 py-2.5 text-[12.5px] text-text-2">Everyone in the workspace can open it ({{ access.everyone }} {{ access.everyone|pluralize:"person,people" }}). Choose {% if access.teams %}Team or {% endif %}Private to restrict it.</p>
+        {% endif %}
+    </section>
+
+    {% if access.visibility != "workspace" %}
+        <section aria-labelledby="access-members-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+            <h2 id="access-members-heading" class="text-[15px] font-semibold text-text">People added to this board</h2>
+            <ul class="divide-y divide-border">
+                {% for person in access.members %}
+                    <li class="flex items-center gap-2.5 py-2 first:pt-0">
+                        {% include "tasks/_avatar.html" with agent=False initials=person.initials color=person.color size="h-7 w-7 text-[11.5px]" %}
+                        <span class="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-text">{{ person.display_name }}</span>
+                        {% if access.can_manage and access.members|length > 1 or access.can_manage and access.visibility != "private" %}
+                            <form method="post" action="{% url 'boards:access_remove' board.pk person.id %}">
+                                {% csrf_token %}
+                                <button type="submit" aria-label="Remove {{ person.display_name }}" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-[12.5px] font-medium text-text hover:border-border-strong sm:min-h-0">Remove</button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% empty %}
+                    <li class="py-2 text-[12.5px] text-text-3">Nobody added by name.</li>
+                {% endfor %}
+            </ul>
+            {% if access.can_manage and access.members|length == 1 and access.visibility == "private" %}
+                <p class="text-xs text-text-3">A private board keeps at least one member. Add someone before removing them.</p>
+            {% endif %}
+            {% if access.can_manage and access.addable %}
+                <form method="post" action="{% url 'boards:access_add' board.pk %}" class="flex flex-wrap items-center gap-2">
+                    {% csrf_token %}
+                    <label for="access-add" class="text-xs font-semibold text-text-2">Add a person</label>
+                    <select id="access-add" name="person_id" class="min-h-11 min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text sm:min-h-0">
+                        {% for person in access.addable %}<option value="{{ person.id }}">{{ person.display_name }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong sm:min-h-0">Add</button>
+                </form>
+            {% endif %}
+            {% if access.via_team or access.owners %}
+                <h3 class="pt-1 text-xs font-semibold uppercase tracking-[.05em] text-text-3">Also open it</h3>
+                <ul class="divide-y divide-border">
+                    {% for opener in access.via_team %}
+                        {% with person=opener.person %}
+                        <li class="flex items-center gap-2.5 py-2 first:pt-0">
+                            {% include "tasks/_avatar.html" with agent=False initials=person.initials color=person.color size="h-7 w-7 text-[11.5px]" %}
+                            <span class="min-w-0 flex-1"><span class="block truncate text-[13.5px] font-semibold text-text">{{ person.display_name }}</span><span class="block text-xs text-text-3">{% if access.visibility == "team" %}Member of {{ access.team.name }}{% if opener.is_leader %} (leader){% endif %}{% else %}Leader of {{ access.team.name }}{% endif %}</span></span>
+                        </li>
+                        {% endwith %}
+                    {% endfor %}
+                    {% for person in access.owners %}
+                        <li class="flex items-center gap-2.5 py-2 first:pt-0">
+                            {% include "tasks/_avatar.html" with agent=False initials=person.initials color=person.color size="h-7 w-7 text-[11.5px]" %}
+                            <span class="min-w-0 flex-1"><span class="block truncate text-[13.5px] font-semibold text-text">{{ person.display_name }}</span><span class="block text-xs text-text-3">Workspace Owner: sees every board</span></span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    <section aria-labelledby="access-mcp-heading" class="space-y-2 rounded-[var(--radius)] border border-border bg-surface p-4">
+        <h2 id="access-mcp-heading" class="text-[15px] font-semibold text-text">Agents and MCP</h2>
+        <p class="text-[13px] text-text-2">An agent's token sees only its own board. A person's MCP connection (Claude, Cursor) sees this board only if that person can open it.</p>
+        {% if access.visibility != "workspace" %}
+            <p class="rounded-[var(--radius-sm)] border border-wait-border bg-wait-soft px-3 py-2 text-[12.5px] text-text"><b class="font-semibold text-wait">Public links stay on.</b> A public form still accepts cards from anyone with its link, and the board's watch URL still says only that something changed, not what.</p>
+        {% endif %}
+    </section>
+{% endblock %}

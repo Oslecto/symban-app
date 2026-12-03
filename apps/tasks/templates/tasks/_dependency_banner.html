@@ -1,0 +1,9 @@
+{% comment %}
+The detail's dependency banner (K212.3), from TaskDetail.dependency_notice:
+grey "Blocked by K230. This task can move right once it reaches Pronto."
+while a dependency is not in the last column; nothing once they all are
+(K288: "Depends on" keeps them as history), without dependencies or on a
+done task. The
+slot stays in the modal empty, so tasks/live.js and the "Depends on" answer
+(out of band, `oob`) can fill it.
+{% endcomment %}<div id="task-dependency-banner" class="empty:hidden"{% if oob %} hx-swap-oob="true"{% endif %}>{% with notice=task.dependency_notice %}{% if notice %}<p class="flex items-start gap-2 rounded-[var(--radius)] border px-2.5 py-2 text-[12.5px] border-border bg-surface-2 text-text-2" data-dependency-banner="blocked">{% include "tasks/_dependency_icon.html" %}<span>Blocked by <strong>{{ notice.names }}</strong>. This task can move right once {% if notice.several %}they reach{% else %}it reaches{% endif %} {{ task.done_column_name }}.</span></p>{% endif %}{% endwith %}</div>

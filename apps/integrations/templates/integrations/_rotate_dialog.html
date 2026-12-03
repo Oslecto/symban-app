@@ -1,0 +1,29 @@
+{% comment %}
+Confirmation before replacing the secret (K134.5): the old one stops
+working at once, so the provider fails until it gets the new one. Rotate
+generates a new secret of the same kind (shown once); Sentry's is replaced
+by pasting the new Client Secret. Rendered open for ?confirm=rotate (the
+link's target without JS); integrations.js opens it as a modal. Cancel
+has the first focus, so a stray Enter does nothing.
+Params: integration, preset, signing, is_token, pastes_secret, confirm_rotate.
+{% endcomment %}<dialog id="rotate-secret-dialog" role="alertdialog" aria-modal="true" aria-labelledby="rotate-secret-title" aria-describedby="rotate-secret-body" data-return-to="rotate-secret" class="agents-dialog"{% if confirm_rotate %} open{% endif %}>
+    <div class="agents-dialog-head">
+        <h2 id="rotate-secret-title" class="flex-1 text-base font-bold text-text">{% if pastes_secret %}Replace the secret?{% else %}Rotate the secret?{% endif %}</h2>
+    </div>
+    <div class="agents-dialog-body">
+        <p id="rotate-secret-body" class="text-[13px] text-text-2">The current secret stops working at once: {{ preset.name }} deliveries are refused until it has the new one.</p>
+        {% if pastes_secret %}
+            {% include "integrations/_paste_secret.html" with field_id="integration-replace" %}
+            <form method="dialog"><button type="submit" autofocus class="ai-btn">Cancel</button></form>
+        {% else %}
+            <div class="flex flex-wrap justify-end gap-2">
+                <form method="dialog"><button type="submit" autofocus class="ai-btn">Cancel</button></form>
+                <form method="post" action="{% url 'integrations:generate_secret' integration.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="verification" value="{% if is_token %}token{% else %}hmac{% endif %}">
+                    <button type="submit" class="ai-btn ai-btn-primary">Rotate secret</button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</dialog>

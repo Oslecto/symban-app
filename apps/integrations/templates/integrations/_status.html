@@ -1,0 +1,6 @@
+{% comment %}
+An integration's status, always a dot and its word (K134): On, Needs secret
+(no delivery accepted until a secret is set), Needs spam check (a public form
+while the instance has no Turnstile keys, K135.2), Needs address (an email
+integration with no address yet, K136) or Off. Params: status.
+{% endcomment %}<span class="integration-status integration-status-{{ status.value }}">{{ status.label }}</span>

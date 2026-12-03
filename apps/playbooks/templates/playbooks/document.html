@@ -1,0 +1,59 @@
+{% extends "boards/settings_base.html" %}
+{% load static rich_text %}
+{% block title %}{{ doc.title }} · Symban{% endblock %}
+{% comment %}
+Read page of the playbook (K44.2) and, with another `doc`, of an agent's
+role (K44.4): the current version rendered by the K32 Markdown renderer, in
+the board's settings (K409.2, K409.3; a playbook belongs to a board, K57.2).
+Edit is the page's only primary action. K438: a "Keep it running"
+instruction (doc.layer "board", or "mine" for the person's own, K438.2)
+adds "Reset to default"; the board's links to the person's (`mine`).
+{% endcomment %}
+{% comment %}K409.2, K409.3: in a board's settings, the breadcrumb after the board and no phone back link of the layout: the page has its own.{% endcomment %}
+{% block crumb %}{% for label, href in doc.crumbs %}{% include "boards/_crumb.html" %}{% endfor %}{% include "boards/_crumb.html" with label=doc.label href="" %}{% endblock %}
+{% block back %}{% endblock %}
+{% block settings_content %}
+<div class="space-y-1.5">
+    {% if doc.back_url %}<a href="{{ doc.back_url }}" class="text-[13px] text-text-2 hover:text-text"><span aria-hidden="true">← </span>{{ doc.back_label }}</a>{% endif %}
+    <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">{{ doc.title }}</h1>
+    {% if doc.section == "playbook" %}<p class="max-w-2xl text-[13.5px] text-text-2">The rules the people and agents of <span class="font-medium text-text">{{ doc.board.name }}</span> follow. Your AI reads it before it works on a card.</p>{% endif %}
+    {% if doc.layer == "mine" %}<p class="max-w-2xl text-[13.5px] text-text-2">Only you see it. It comes last in your <a href="{% url 'boards:keep_running' doc.board.pk %}" class="font-medium text-accent underline-offset-2 hover:underline">Keep it running message</a> for <span class="font-medium text-text">{{ doc.board.name }}</span>, after the board's instruction, and wins where they differ. Use it for how you run your AI.</p>{% endif %}
+    {% if doc.layer == "board" %}<p class="max-w-2xl text-[13.5px] text-text-2">Added to the default <a href="{% url 'boards:keep_running' doc.board.pk %}" class="font-medium text-accent underline-offset-2 hover:underline">Keep it running message</a> of <span class="font-medium text-text">{{ doc.board.name }}</span>, for everyone on the board. Where it differs from the default, it wins.</p>{% endif %}
+</div>
+{% if revision %}
+<div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="ml-auto flex flex-wrap gap-2">
+        {% if doc.layer and revision.content %}
+        {% comment %}K438: "Reset to default" saves an empty version through the edit page, so it can be restored from the history.{% endcomment %}
+        <form method="post" action="{{ doc.edit_url }}">
+            {% csrf_token %}
+            <input type="hidden" name="content" value="">
+            <input type="hidden" name="base_version" value="{{ revision.version }}">
+            <button type="submit" name="action" value="save" class="ai-btn min-h-[38px]">Reset to default</button>
+        </form>
+        {% endif %}
+        <a href="{{ doc.history_url }}" class="ai-btn min-h-[38px]">History</a>
+        <a href="{{ doc.edit_url }}" class="ai-btn-primary min-h-[38px]">Edit</a>
+    </div>
+</div>
+{% endif %}
+{% if revision and revision.content %}
+    <article class="doc-card space-y-3.5">
+        {% include "playbooks/_meta.html" %}
+        <hr class="border-border">
+        <div class="md doc-text">{{ revision.content|markdown }}</div>
+    </article>
+{% else %}
+    <div class="space-y-3 rounded-[var(--radius)] border border-dashed border-border-strong bg-surface px-4 py-6">
+        <p class="max-w-xl text-[13.5px] text-text-2">{% if revision and not doc.layer %}The {{ doc.noun }} is empty (version {{ revision.version }} cleared it).{% elif revision %}Using the default message: version {{ revision.version }} reset it.{% else %}{{ doc.empty_text }}{% endif %}</p>
+        <a href="{{ doc.edit_url }}" class="ai-btn-primary min-h-[38px]">{{ doc.write_label }}</a>
+    </div>
+{% endif %}
+{% if doc.layer == "board" %}
+    {% comment %}K438.2: the signed-in person's own layer, under the board's; `mine` is its current version or None.{% endcomment %}
+    <a href="{% url 'playbooks:my_keep_running' doc.board.pk %}" class="flex min-h-11 items-center gap-3 rounded-[var(--radius)] border border-border bg-surface px-4 py-3 hover:bg-surface-2">
+        <span class="min-w-0 flex-1"><b class="block text-[13.5px] font-semibold text-text">Your instruction</b><span class="block text-xs text-text-3">Only you see it. {% if mine and mine.content %}Version {{ mine.version }}, added after the board's.{% else %}None yet.{% endif %}</span></span>
+        <span aria-hidden="true" class="text-text-3">›</span>
+    </a>
+{% endif %}
+{% endblock %}

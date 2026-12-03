@@ -1,0 +1,20 @@
+{% comment %}
+One avatar (K219.4), wherever a person or an agent shows by initials: the
+card's stack, the modal's assignees and timeline, the comment box, the
+agents list, the account menu and the Account page. A person is round; an
+agent is a rounded square in its color (K219 option 5A: no ring, even with
+an image). With an image, the photo fills the shape (app.css .av-photo:
+object-fit cover, a 1px --photo-ring inside); without one, the initials.
+The working/error signal (K49) stays on top of either. Always aria-hidden
+with alt="": every place names the person or agent next to it, in the
+card's hidden text or in the control's label.
+Params: agent (bool), initials, color (an agent's palette key; for a person,
+their own color fills the circle, none = neutral gray), image_id, signal,
+size (size and font classes), radius (an agent's, rounded-[7px] by
+default), extra (more classes), key and tip (the card's data-assignee for
+tasks/motion.js, and the .who-tip line), via (K240.2: the who-tip's lighter
+second line, "via Rita Moraes"), z (stacking order in the stack).
+leading-none (K433): an inherited line-height taller than a small avatar
+(20px from the modal's text-[13px] in a 16px circle) overflows the grid,
+which then aligns the line at the top and the initials sit low.
+{% endcomment %}<span class="relative grid flex-none place-items-center font-bold leading-none {{ size }} {% if agent %}{{ radius|default:'rounded-[7px]' }} text-white{% elif color %}rounded-full text-white{% else %}rounded-full bg-border text-text-2{% endif %}{% if image_id %} av-photo{% endif %}{% if extra %} {{ extra }}{% endif %}" aria-hidden="true"{% if key %} data-assignee="{{ key }}" data-signal="{{ signal|default:'' }}"{% endif %}{% if tip %} data-tip="{{ tip }}"{% endif %}{% if via %} data-tip-via="{{ via }}"{% endif %}{% if z or agent or color %} style="{% if z %}z-index: {{ z }}{% if agent or color %}; {% endif %}{% endif %}{% if agent %}background-color: var(--agent-{{ color }}){% elif color %}background-color: {{ color }}{% endif %}"{% endif %}>{% if image_id %}<img src="{% url 'agents:avatar' image_id %}" alt="" decoding="async">{% else %}{{ initials }}{% endif %}{% if signal %}{% include "tasks/_agent_signal.html" %}{% endif %}</span>

@@ -1,0 +1,23 @@
+{% comment %}
+The board's archived agents (K109.3), collapsed below its list: each with
+when it was archived and Restore, through the use case of the MCP
+unarchive_agent tool, which goes on to the agent's page (K409.2).
+Params: board, archived_agents (AgentCards).
+{% endcomment %}<details id="archived-agents-{{ board.id }}" class="rounded-[var(--radius)] border border-border bg-surface">
+    <summary class="flex min-h-[44px] cursor-pointer items-center px-4 text-[13px] font-semibold text-text-2 hover:text-text">Archived ({{ archived_agents|length }})</summary>
+    <ul class="divide-y divide-border border-t border-border" aria-label="Archived agents of {{ board.name }}">
+        {% for agent in archived_agents %}
+            <li class="flex flex-wrap items-center gap-3 px-4 py-3">
+                <span class="grid h-7 w-7 flex-none place-items-center rounded-[8px] text-xs font-bold text-white opacity-60" style="background-color: var(--agent-{{ agent.color }})" aria-hidden="true">{{ agent.name|first|upper }}</span>
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-[13px] font-medium text-text">{{ agent.name }}</p>
+                    <p class="text-xs text-text-2">Archived {{ agent.archived_at|timesince }} ago</p>
+                </div>
+                <form method="post" action="{% url 'agents:restore' agent.id %}">
+                    {% csrf_token %}
+                    <button type="submit" id="agent-{{ agent.id }}" aria-label="Restore {{ agent.name }}" class="min-h-[40px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">Restore</button>
+                </form>
+            </li>
+        {% endfor %}
+    </ul>
+</details>

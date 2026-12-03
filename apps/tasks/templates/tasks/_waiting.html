@@ -1,0 +1,19 @@
+{% comment %}
+'Waiting on you' (v6 .gpill), as seen from the open board (K161): this
+board's tasks with an open approval request in amber, the other boards' as
+a gray "+N", from a WaitingFromBoard, and a dropdown listing them (this
+board, then the others by board; task, current question) that links to
+each task. A <details
+data-menu> like the avatar menu (core/static/js/menu.js: Esc, click outside).
+The open board's poll (/live, tasks/live.js, K38) refreshes it, so a
+request an agent opens shows up without a reload, and an answer from a card
+updates it too (tasks/_card_answered.html). Both carry tasks/_waiting_parts.html:
+the pill and the list out of band, never this <details> or its <summary>, so
+a keyboard user focused on the counter keeps focus across an update.
+{% endcomment %}
+<details id="waiting" class="relative" data-menu>
+    <summary class="block cursor-pointer list-none rounded-full [&::-webkit-details-marker]:hidden">
+        {% include "tasks/_waiting_pill.html" %}
+    </summary>
+    {% include "tasks/_waiting_list.html" %}
+</details>

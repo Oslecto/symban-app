@@ -1,0 +1,31 @@
+{% comment %}
+The task title in the modal (v6 .ttl): a heading whose text is a button
+that turns into an input (tasks/inline_edit.js). Enter, Ctrl+Enter or
+leaving the field saves through tasks:edit (update_task); Esc cancels.
+Rendered by the modal and as the htmx answer to a save: `status` goes to the
+modal's live region, out of band; with `error` (a title the domain refuses)
+the field comes back in edit mode with what was `typed`. `data-original` is
+the saved title, which Esc puts back. The heading shows the title without
+a leading copy of the key (K68); the key itself is in the close bar only
+(K307), and the input edits the title as stored. The `hidden` elements carry no display class, which would override
+the attribute. K89.3: Save shows the typed title at once
+(tasks/inline_edit.js); the answer then replaces the whole field, and
+the close bar's short title out of band (K296).
+{% endcomment %}
+<div id="task-title-field" class="min-w-0 flex-1" data-field>
+    <h2 id="task-modal-title" class="text-[22px] font-bold leading-[1.3] tracking-[-0.02em] [overflow-wrap:anywhere]" data-read{% if error %} hidden{% endif %}><button type="button" data-edit aria-describedby="task-title-hint" class="-mx-1.5 w-[calc(100%+12px)] cursor-text rounded-lg px-1.5 py-1 text-left hover:bg-surface-2">{{ task.display_title }}</button></h2>
+    <span id="task-title-hint" class="sr-only">Edit the title</span>
+    {% comment %}K89.3: shown by tasks/inline_edit.js when a save takes over 400 ms; the live region says "Saving…".{% endcomment %}
+    <p class="mt-0.5 text-xs text-text-3" data-saving-note aria-hidden="true" hidden>Saving…</p>
+    <form method="post" action="{% url 'tasks:edit' task.id %}" hx-post="{% url 'tasks:edit' task.id %}" hx-target="#task-title-field" hx-swap="outerHTML" hx-sync="this:drop" hx-request='{"timeout": 10000}' data-saving data-inline-edit="title" data-original="{{ task.title }}" class="group"{% if not error %} hidden{% endif %}>
+        {% csrf_token %}
+        <label for="task-title-input" class="sr-only">Task title</label>
+        <input id="task-title-input" name="title" type="text" autocomplete="off" value="{% if error %}{{ typed }}{% else %}{{ task.title }}{% endif %}"{% if error %} aria-invalid="true" aria-describedby="task-title-error"{% endif %}
+               class="-mx-1.5 w-[calc(100%+12px)] rounded-lg border border-accent bg-surface px-1.5 py-[3px] aria-[invalid=true]:border-err text-[22px] font-bold leading-[1.3] tracking-[-0.02em] text-text focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none">
+        {% if error %}<p id="task-title-error" class="mt-1.5 text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+        <p class="mt-1.5 text-xs text-text-3 group-aria-busy:text-text-2" data-saving-label>Enter to save · Esc to cancel</p>
+    </form>
+</div>
+{% if status %}<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status }}</span>
+<span id="task-modal-bar-title" hx-swap-oob="innerHTML">{{ task.display_title }}</span>{% endif %}
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% endif %}

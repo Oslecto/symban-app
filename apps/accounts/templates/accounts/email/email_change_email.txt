@@ -1,0 +1,14 @@
+{% autoescape off %}Confirm your new Symban email
+
+Confirm {{ email }} as the email you use to sign in to Symban.
+Open this link:
+
+{{ link }}
+
+The link works once and expires in {{ valid_for }}. Until you open it, you still sign in with your current email.
+
+If you didn't ask for this, ignore this email.
+
+--
+Symban
+{% endautoescape %}

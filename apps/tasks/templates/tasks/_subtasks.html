@@ -1,0 +1,53 @@
+{% comment %}
+The modal's Subtasks section (K54.4, proposal B), between the description
+and the activity, for any task that is not a subtask itself (one level
+deep): X/N done and the bar, the legend, the list and "Add subtask"
+(create_task with this parent, in its column). Up to ten subtasks the list
+is flat, in creation order; past ten it is grouped (domain modal_groups):
+"Waiting on you", one group per column from the nearest to done, and
+"Done", collapsed (tasks/subtasks.js). It is also the htmx answer to "Add
+subtask", with `error` (422) or `status_text` for the live region.
+{% endcomment %}{% if not task.parent %}<section id="task-subtasks" aria-labelledby="task-subtasks-title">
+    <h3 id="task-subtasks-title" class="mb-2 text-[13px] font-semibold">Subtasks</h3>
+    {% with progress=task.progress %}{% if progress %}
+        <p class="sr-only">{{ task.progress_text }}</p>
+        <div class="flex items-center gap-2 text-xs text-text-2" aria-hidden="true">
+            <span class="whitespace-nowrap font-semibold text-text">{{ progress.done }}/{{ progress.total }} <span class="font-medium text-text-2">done</span></span>
+            {% if progress.waiting %}<span class="whitespace-nowrap font-semibold text-wait">· {{ progress.waiting }} waiting</span>{% endif %}
+            {% include "tasks/_progress_bar.html" with bar=task.progress_bar %}
+        </div>
+        <p class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-text-2" aria-hidden="true">
+            <span class="inline-flex items-center gap-1">{% include "tasks/_subtask_icon.html" with icon="done" %}Done</span>
+            <span class="inline-flex items-center gap-1">{% include "tasks/_subtask_icon.html" with icon="waiting" %}Waiting on you</span>
+            <span class="inline-flex items-center gap-1">{% include "tasks/_subtask_icon.html" with icon="pending" %}Not done</span>
+        </p>
+        {% if task.all_subtasks_done %}{% include "tasks/_move_to_done.html" %}{% endif %}
+        <div class="mt-2 space-y-2.5">
+            {% for group in task.subtask_groups %}
+                {% if not group.title %}
+                    <ul class="border-t border-border">{% for subtask in group.rows %}{% include "tasks/_subtask_row.html" with wrap=True %}{% endfor %}</ul>
+                {% elif group.collapsed %}
+                    <div>
+                        <h4 class="text-xs font-semibold text-text-2"><button type="button" class="group inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] py-0.5" aria-expanded="false" aria-controls="task-subtasks-done" data-subtasks-toggle="done-{{ task.id }}">{% include "tasks/_subtask_icon.html" with icon="chev" %}{{ group.title }} <span class="font-medium text-text-3">{{ group.rows|length }}</span></button></h4>
+                        <div id="task-subtasks-done" hidden><ul class="border-t border-border">{% for subtask in group.rows %}{% include "tasks/_subtask_row.html" with wrap=True pill=False %}{% endfor %}</ul></div>
+                    </div>
+                {% else %}
+                    <div>
+                        <h4 id="task-subtasks-group-{{ forloop.counter }}" class="text-xs font-semibold text-text-2">{{ group.title }} <span class="font-medium text-text-3">{{ group.rows|length }}</span></h4>
+                        <div role="group" aria-labelledby="task-subtasks-group-{{ forloop.counter }}"><ul class="border-t border-border">{% for subtask in group.rows %}{% include "tasks/_subtask_row.html" with wrap=True pill=False %}{% endfor %}</ul></div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endif %}{% endwith %}
+    <form method="post" action="{% url 'tasks:subtasks' task.id %}" hx-post="{% url 'tasks:subtasks' task.id %}" hx-target="#task-subtasks" hx-swap="outerHTML" class="mt-2.5 space-y-1">
+        {% csrf_token %}
+        <label for="task-subtask-title" class="block text-xs font-medium text-text-2">Add subtask</label>
+        <div class="flex gap-1.5">
+            <input id="task-subtask-title" name="title" value="{{ title|default:'' }}" autocomplete="off"{% if error %} aria-invalid="true" aria-describedby="task-subtask-error"{% endif %} class="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 py-1.5 text-[13px] text-text">
+            <button type="submit" class="rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 text-xs font-medium text-text hover:border-border-strong">Add</button>
+        </div>
+        {% if error %}<p id="task-subtask-error" class="text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+    </form>
+</section>{% else %}<section id="task-subtasks" hidden></section>{% endif %}
+{% if status_text %}<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status_text }}</span>{% endif %}

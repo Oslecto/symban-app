@@ -1,0 +1,67 @@
+{% comment %}
+The "New integration" modal (K134.5; "What sends the requests?" since K135.3,
+K140 prototype screen 2): a tool (one of the webhook presets), a public form
+or an email address (K136.3), then the name (the author shown on the timeline) and the column new tasks go
+to, one of this board's (its first column by default, K418). Posted to the
+board's integrations page (create_integration), which opens
+the new integration's first tab. The tool list hides while another kind is
+picked (CSS :has, no JS needed). Rendered with `open` for ?new and after an
+error (422, what was typed kept); integrations.js turns that into a modal.
+Close (×) and Cancel are method="dialog" buttons: they close it without JS too.
+Params: board, columns, presets, form_data, new_error, open_dialog.
+{% endcomment %}<dialog id="new-integration-dialog" class="agents-dialog" aria-labelledby="new-integration-title" data-return-to="new-integration"{% if open_dialog %} open{% endif %}>
+    <div class="agents-dialog-head">
+        <h2 id="new-integration-title" class="flex-1 text-base font-bold text-text">New integration</h2>
+        <form method="dialog"><button type="submit" aria-label="Close" class="agents-dialog-x">×</button></form>
+    </div>
+    <form method="post" action="{% url 'integrations:board' board.pk %}" class="agents-dialog-body" novalidate>
+        {% csrf_token %}
+        {% if new_error %}<p id="new-integration-error" role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">{{ new_error }}</p>{% endif %}
+        <fieldset>
+            <legend class="mb-2 text-xs font-semibold text-text-2">What sends the requests?</legend>
+            <div class="integration-kinds">
+                <label class="cw-choice">
+                    <input type="radio" name="kind" value="tool"{% if form_data.kind != "form" and form_data.kind != "email" %} checked{% endif %}>
+                    <span><span class="block font-semibold text-text">A tool</span><span class="block text-xs text-text-2">Sentry, GitHub, Typeform or any app that sends webhooks</span></span>
+                </label>
+                <label class="cw-choice">
+                    <input type="radio" name="kind" value="form" data-default-name="Requests"{% if form_data.kind == "form" %} checked{% endif %}>
+                    <span><span class="block font-semibold text-text">A public form</span><span class="block text-xs text-text-2">Anyone with the link, or embedded on your site</span></span>
+                </label>
+                <label class="cw-choice">
+                    <input type="radio" name="kind" value="email" data-default-name="Email"{% if form_data.kind == "email" %} checked{% endif %}>
+                    <span><span class="block font-semibold text-text">An email address</span><span class="block text-xs text-text-2">Send or forward email to a board</span></span>
+                </label>
+            </div>
+        </fieldset>
+        <fieldset data-tool-list>
+            <legend class="mb-2 text-xs font-semibold text-text-2">Tool</legend>
+            <div class="integration-presets">
+                {% for preset in presets %}
+                    <label class="cw-choice">
+                        <input type="radio" name="preset" value="{{ preset.value }}" data-default-name="{{ preset.name }}"{% if preset.value == form_data.preset %} checked{% endif %}>
+                        <span><span class="block font-semibold text-text">{{ preset.name }}</span><span class="block text-xs text-text-2">{{ preset.kind }}</span></span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <div>
+            <label for="new-integration-name" class="mb-1 block text-xs font-semibold text-text-2">Name</label>
+            <input id="new-integration-name" name="name" value="{{ form_data.name }}" maxlength="40" aria-describedby="new-integration-name-hint{% if new_error %} new-integration-error{% endif %}"
+                   class="w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-[7px] text-[13px] text-text">
+            <p id="new-integration-name-hint" class="mt-1 text-xs text-text-2">Shown as the author of the tasks it creates.</p>
+        </div>
+        <div>
+            <label for="new-integration-column" class="mb-1 block text-xs font-semibold text-text-2">New tasks go to</label>
+            <select id="new-integration-column" name="column_id" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                {% for column in columns %}
+                    <option value="{{ column.id }}"{% if column.id == form_data.column_id or not form_data.column_id and forloop.first %} selected{% endif %}>{{ column.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="submit" class="min-h-[40px] rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text">Create integration</button>
+            <button type="submit" formmethod="dialog" formnovalidate class="min-h-[40px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">Cancel</button>
+        </div>
+    </form>
+</dialog>

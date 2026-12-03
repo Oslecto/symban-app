@@ -1,0 +1,1 @@
+<span id="count-{{ column_id }}"{% if oob %} hx-swap-oob="true"{% endif %} class="font-medium text-text-3"{% if filtered %} data-of="{{ total }}" aria-label="{{ count }} of {{ total }} cards"{% else %} aria-label="{{ count }} task{{ count|pluralize }}"{% endif %}>{{ count }}</span>

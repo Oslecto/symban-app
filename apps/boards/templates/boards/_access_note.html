@@ -1,0 +1,15 @@
+{% comment %}
+K408: the context strip's note that the viewer is not part of this private
+board (K395.6 an Owner, K398.5 a leader of its team). The button keeps the
+short form in sight (below 640px only "Owner view"/"Leader view"); it opens
+the full sentence, a native popover (Esc and a click outside close it,
+focus returns to the button), placed by boards/context_strip.js.
+{% endcomment %}<div class="ctx-item">
+    <button type="button" popovertarget="access-note-{{ kind }}" class="ctx-note" aria-label="{% if kind == 'owner' %}Owner view{% else %}Leader view{% endif %}: not a member of this board, changes recorded under your name. Details">
+        <span class="text-wait">{% if kind == "owner" %}{% include "boards/_shield_icon.html" %}{% else %}{% include "boards/_team_icon.html" %}{% endif %}</span>
+        <b class="font-semibold">{% if kind == "owner" %}Owner view{% else %}Leader view{% endif %}</b>
+        <span class="max-sm:hidden font-normal text-text-2">Not a member · changes recorded under your name</span>
+        <svg aria-hidden="true" focusable="false" class="flex-none text-text-2" width="13" height="13" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.2v3.6M7 4.2v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <p id="access-note-{{ kind }}" popover role="note" class="ctx-pop" data-strip-pop>{% if kind == "owner" %}<b class="font-semibold">You see this board as a workspace Owner.</b>{% else %}<b class="font-semibold">You see this board as a leader of {{ board.team.name }}.</b>{% endif %} You are not part of it. What you change is recorded under your name.</p>
+</div>

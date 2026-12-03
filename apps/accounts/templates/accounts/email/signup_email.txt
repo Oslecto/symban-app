@@ -1,0 +1,14 @@
+{% autoescape off %}Create your Symban account
+
+Someone asked to create a Symban account for {{ email }}.
+If it was you, open this link to choose your name and password:
+
+{{ link }}
+
+The link works once and expires in {{ valid_for }}.
+
+Didn't ask for this? Ignore this email: no account is created unless you open the link.
+
+--
+Symban
+{% endautoescape %}

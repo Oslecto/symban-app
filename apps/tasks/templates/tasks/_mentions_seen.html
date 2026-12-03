@@ -1,0 +1,4 @@
+{% comment %}What opening the @ panel sends back (mentions_seen_view): the button's face and, below 640px, the avatar's and the menu item's counts (K408.2), all out of band.{% endcomment %}
+{% include "tasks/_mentions_button.html" with oob=True %}
+{% include "tasks/_mentions_new.html" with oob=True where="avatar" %}
+{% include "tasks/_mentions_new.html" with oob=True where="menu" %}

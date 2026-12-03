@@ -1,0 +1,6 @@
+{% comment %}
+A parent's progress bar (K54): one segment per subtask up to ten (done
+--ok, waiting --wait, pending outlined --border-input), past ten one
+continuous bar. Decorative: the X/N text next to it says it in words.
+No transitions, so nothing to reduce for prefers-reduced-motion.
+{% endcomment %}{% if bar.segments %}<span class="flex min-w-10 flex-1 gap-0.5" aria-hidden="true">{% for state in bar.segments %}<i data-segment="{{ state }}" class="h-1.5 flex-1 rounded-[3px] border {% if state == 'done' %}border-ok bg-ok{% elif state == 'waiting' %}border-wait bg-wait{% else %}border-border-input{% endif %}"></i>{% endfor %}</span>{% else %}<span class="relative block h-2 min-w-10 flex-1 overflow-hidden rounded border border-border-input" aria-hidden="true"><b data-bar-done style="width: {{ bar.done_percent|stringformat:'.2f' }}%" class="float-left block h-full bg-ok"></b><b data-bar-waiting style="width: {{ bar.waiting_percent|stringformat:'.2f' }}%" class="float-left block h-full bg-wait"></b></span>{% endif %}

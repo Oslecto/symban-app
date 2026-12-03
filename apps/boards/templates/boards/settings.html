@@ -1,0 +1,27 @@
+{% extends "boards/settings_base.html" %}
+{% load site_urls %}
+{% comment %}
+K409.1: the index of a board's settings section, which the Boards list's "Settings" opens.
+Each row, a link as a whole, leads to one page and says what it holds; on a phone it is the section's home.
+Params: board, fields (the board's card fields), agents (its active agents, K409.2), playbook (its current version or None, K409.3), keep_running (its "Keep it running" instruction or None, K438),
+integrations (its integrations, K418).
+{% endcomment %}
+{% block settings_content %}
+<div class="flex flex-wrap items-start gap-3">
+    <div class="min-w-0 flex-1 space-y-1">
+        <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">{{ board.name }} settings</h1>
+        <p class="text-[13.5px] text-text-2">Its name, who opens it, what its cards hold, who works on it, their rules and what brings requests in.</p>
+    </div>
+    <a href="{% board_url board.pk board.name %}" class="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong sm:min-h-[34px]">Open board</a>
+</div>
+<ul aria-label="Sections" class="divide-y divide-border overflow-hidden rounded-[var(--radius)] border border-border bg-surface">
+    <li><a href="{% url 'boards:settings_general' board.pk %}" class="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="min-w-0 flex-1"><b class="block text-[13.5px] font-semibold text-text">General</b><span class="block truncate text-xs text-text-3">Name, watch URL, archive</span></span><span aria-hidden="true" class="text-text-3">›</span></a></li>
+    <li><a href="{% url 'boards:access' board.pk %}" class="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="min-w-0 flex-1"><b class="block text-[13.5px] font-semibold text-text">Access</b><span class="block truncate text-xs text-text-3">{% if board.visibility == "private" %}Private{% elif board.visibility == "team" %}Team · {{ board.team.name }}{% else %}Everyone in the workspace{% endif %}</span></span><span aria-hidden="true" class="text-text-3">›</span></a></li>
+    <li><a href="{% url 'boards:card_fields' board.pk %}" class="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="min-w-0 flex-1"><b class="block text-[13.5px] font-semibold text-text">Card fields</b><span class="block truncate text-xs text-text-3">{% if fields %}{{ fields|length }} field{{ fields|length|pluralize }}{% else %}No fields{% endif %}</span></span><span aria-hidden="true" class="text-text-3">›</span></a></li>
+    <li><a href="{% url 'agents:board_agents' board.pk %}" class="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="min-w-0 flex-1"><b class="block text-[13.5px] font-semibold text-text">Agents</b><span class="block truncate text-xs text-text-3">{% for agent in agents %}{{ agent.name }}{% if not forloop.last %}, {% endif %}{% empty %}No agents yet{% endfor %}</span></span><span aria-hidden="true" class="text-text-3">›</span></a></li>
+    <li><a href="{% url 'playbooks:read' board.pk %}" class="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="min-w-0 flex-1"><b class="block text-[13.5px] font-semibold text-text">Playbook</b><span class="block truncate text-xs text-text-3">{% if playbook %}Version {{ playbook.version }} · {{ playbook.created_at|date:"M j, Y" }}{% else %}No playbook yet{% endif %}</span></span><span aria-hidden="true" class="text-text-3">›</span></a></li>
+    <li><a href="{% url 'playbooks:keep_running' board.pk %}" class="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="min-w-0 flex-1"><b class="block text-[13.5px] font-semibold text-text">Keep it running</b><span class="block truncate text-xs text-text-3">{% if keep_running and keep_running.content %}Board instruction · version {{ keep_running.version }}{% else %}Default message{% endif %}</span></span><span aria-hidden="true" class="text-text-3">›</span></a></li>
+    <li><a href="{% url 'integrations:board' board.pk %}" class="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-surface-2"><span class="min-w-0 flex-1"><b class="block text-[13.5px] font-semibold text-text">Integrations</b><span class="block truncate text-xs text-text-3">{% for integration in integrations %}{{ integration.name }}{% if not forloop.last %}, {% endif %}{% empty %}None yet{% endfor %}</span></span><span aria-hidden="true" class="text-text-3">›</span></a></li>
+</ul>
+{% if board.archived_at %}<p class="text-[13px] text-text-2"><strong class="font-semibold text-text">This board is archived.</strong> Restore it from General.</p>{% endif %}
+{% endblock %}

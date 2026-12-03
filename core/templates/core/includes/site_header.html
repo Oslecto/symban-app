@@ -1,0 +1,16 @@
+{% comment %}The public site's top bar (K166.3), shared by the home and the landing pages (K337). `signup_href`: the sign-up URL, with the page's utm values on a landing page (core.views). Signed in, "Go to your boards" replaces the account calls; with sign-up closed only "Sign in".{% endcomment %}
+<header class="border-b border-border bg-surface">
+    <div class="home-wrap flex items-center justify-between gap-3 py-3">
+        {% url 'core:home' as home_href %}{% include "core/includes/brand.html" with kind="logo" href=home_href %}
+        <nav class="home-nav flex items-center gap-1 sm:gap-2" aria-label="Account">
+            {% if signed_in %}
+                <a href="{% url 'core:my_boards' %}" class="home-btn home-btn-primary">Go to your boards</a>
+            {% elif signup_available %}
+                <a href="{% url 'core:login' %}" class="home-btn home-btn-ghost">Sign in</a>
+                <a href="{{ signup_href }}" class="home-btn home-btn-primary">Create free account</a>
+            {% else %}
+                <a href="{% url 'core:login' %}" class="home-btn home-btn-primary">Sign in</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>

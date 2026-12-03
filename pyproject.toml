@@ -1,0 +1,143 @@
+[project]
+name = "kanban-ia"
+version = "0.1.0"
+description = "Kanban to coordinate tasks between humans and AI agents"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=6.1,<6.2",
+    "psycopg[binary,pool]>=3.3.4",
+    "django-environ>=0.14.0",
+    "gunicorn>=26.0.0",
+    "whitenoise>=6.12.0",
+    "django-q2>=1.10.0",
+    "markdown-it-py>=4.2.0",
+    "nh3>=0.3",
+    "uvicorn-worker>=0.4",
+    "channels>=4.2",
+    "channels-redis>=4.2",
+    "websockets>=13",
+    "django-storages[s3]>=1.14",
+    "django-oauth-toolkit>=3.4.1,<3.5",
+    "sentry-sdk>=2.74,<3",
+    # Imported directly by the public forms' rate limit (K135.2: Django's
+    # RedisCache, ratelimit_gateway); channels-redis already installed it.
+    "redis>=5",
+    # Profile images (K219, approval #207 item 2): decode PNG/JPEG/WebP,
+    # crop, resize and re-encode without metadata on the server.
+    "pillow>=13",
+    # Syntax highlight of fenced code (K365, approval #374): lexers only,
+    # mapped to our own hl-* classes in core/rich_text.py. Pure Python, no
+    # dependencies; already in the lock through pytest and rich.
+    "pygments>=2.21",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-django>=4.13.0",
+    "pytest-cov>=5.0",
+    "factory-boy>=3.3",
+    "faker>=40.36.0",
+    # Upper bound keeps `uv run ruff` on the same series as the ruff-pre-commit
+    # rev in .pre-commit-config.yaml; bump both together.
+    "ruff>=0.16.1,<0.17",
+    "mypy>=2.3.0",
+    "django-stubs>=6.0.8",
+    "import-linter>=2.13",
+    "pre-commit>=4.6.1",
+    "pytest-xdist>=3.8.0",
+    "pytest-playwright>=0.10.0",
+    "types-pygments>=2.21",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "TID", "RUF", "C90"]
+ignore = ["E501"]  # the formatter takes care of line length
+
+[tool.ruff.lint.mccabe]
+# Functions above this threshold (C901) must be split. Views that map many
+# domain exceptions to flash messages tend to hit it first — extract the
+# try/except into a `_apply_*` helper.
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"**/models.py" = ["RUF012"]  # Django Meta attributes (unique_together etc.) are framework convention
+"**/admin.py" = ["RUF012"]   # ModelAdmin attributes, same reason
+
+[tool.mypy]
+python_version = "3.12"
+strict_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["factory.*", "environ.*", "django_q.*", "channels.*", "channels_redis.*", "oauth2_provider.*", "oauthlib.*", "storages.*", "botocore.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings.dev"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.dev"
+python_files = ["test_*.py", "*_test.py"]
+# `-n auto` (K205): one pytest-xdist worker per CPU core, each with its own
+# test database (`test_<db>_gw0`, `_gw1`...; pytest-django). `--dist worksteal`:
+# an idle worker takes tests queued on a busy one. With the default `load`, one
+# worker was left alone with a queue of slow migration tests (~7 s each) and the
+# run took 4.5 min instead of ~2.3. `-n 0` runs in-process (one test, `--pdb`).
+# `-m "not e2e"` (K278): the browser tests stay out of the default run; a
+# later `-m` replaces it, so `uv run pytest -m e2e` runs only them (Review:
+# `scripts/e2e.py run`, the same under a machine-wide lock).
+# `--tracing`/`--screenshot` (K286): a failed e2e test always leaves its
+# Playwright trace and a screenshot in `--output` (test-results/), whoever
+# runs it; a passing test leaves nothing. No effect on tests without a browser.
+addopts = ["--reuse-db", "--strict-markers", "-ra", "-n", "auto", "--dist", "worksteal", "-m", "not e2e", "--tracing", "retain-on-failure", "--screenshot", "only-on-failure"]
+testpaths = ["apps", "core", "config", "scripts"]
+markers = [
+    "unit: fast tests without DB",
+    "integration: tests that touch the DB or the HTTP stack",
+    "e2e: browser tests (Playwright + live_server); not in the default run",
+    "both_widths: an e2e test that also runs at 1280px; only for layout that changes with the width (K367)",
+]
+
+[tool.coverage.run]
+# Same scope as CI (`--cov=apps --cov=core`), so a bare `pytest --cov` measures
+# the same thing the gate does.
+source = ["apps", "core"]
+# Tests are co-located with source; exclude them and helpers from coverage measurement.
+omit = [
+    "*/migrations/*",
+    "*/test_*.py",
+    "*/conftest.py",
+    "*/factories.py",
+    "*/_*_helpers.py",
+    "*/admin.py",
+    "*/apps.py",
+]
+branch = true
+
+[tool.coverage.report]
+# Lines excluded from coverage. Rule: only exclude what is purely conventional
+# (non-behaviour) or unreachable by design. Each exclusion has its reason below.
+exclude_lines = [
+    "pragma: no cover",                  # one-off escape, justified in a comment next to it
+    "raise NotImplementedError",         # abstract contracts
+    "if TYPE_CHECKING:",                 # type-only imports, never executed
+    "def __str__",                       # convenience repr, not behaviour
+    "def __repr__",                      # same
+]
+# Aggregate gate over `apps` + `core`. `domain/` and `usecases/` must stay at
+# 100% (enforced by a separate `coverage report --fail-under=100` step in CI).
+# Raise this number as the codebase grows; never lower it.
+fail_under = 90
+show_missing = true
+skip_covered = false

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+The onboarding assistant's screens (K189, option C "AI first", Design in the
+K189 card): one question per screen, each its own page under /boards/welcome/.
+Every screen fills `screen` and names its <h1> id="wl-title" (tabindex -1:
+boards/welcome.js moves the focus there). `step` (1 to 3) draws "Step X of 3";
+"Make a board myself" has none.
+{% endcomment %}
+{% block extra_head %}<script src="{% static 'agents/copy.js' %}" defer></script><script src="{% static 'boards/welcome.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<section class="wl mx-auto max-w-xl" aria-labelledby="wl-title">
+    {% if step %}
+        <div class="wl-progress">
+            <span>Step {{ step }} of {{ steps|length }}</span>
+            <div class="wl-bar" aria-hidden="true">{% for i in steps %}<i{% if i <= step %} class="on"{% endif %}></i>{% endfor %}</div>
+        </div>
+    {% endif %}
+    {% block screen %}{% endblock %}
+</section>
+{% endblock %}

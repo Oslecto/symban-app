@@ -1,0 +1,74 @@
+{% extends "core/settings/base.html" %}
+{% load site_urls static %}
+{% block title %}Boards · Settings · Symban{% endblock %}
+{% block settings_nav %}{% include "core/settings/_nav.html" with current="boards" %}{% endblock %}
+{% block crumb %}{% url 'core:settings' as settings_url %}{% include "boards/_crumb.html" with label="Settings" href=settings_url %}{% include "boards/_crumb.html" with label="Boards" %}{% endblock %}
+{% block extra_head %}{{ block.super }}<script src="{% static 'boards/manage.js' %}" defer></script>{% endblock %}
+{% comment %}
+K403.1, the "Boards" area (K403 prototype, alternative A, request 469): one row per
+board the person opens, active or archived, with its visibility, team, how many
+people open it and why the person does. The query string holds the tab, the search
+and the filters (a GET form and {% querystring %} links), so a filtered list is a
+link and there is no JS beyond the ⋯ menus (menu.js) and the native dialogs
+(boards/manage.js opens them where invoker commands are missing).
+One list for every width: under sm a row is a card (name and actions, then the
+details); from sm up its cells line up under the column heads (sm:contents).
+Archive posts to boards:archive with from=manage, back here; Restore posts to
+boards:unarchive (update_board, like the MCP tool). Params: page (ManagePage),
+filter (BoardFilter).
+{% endcomment %}
+{% block settings_content %}
+{% with archived=filter.archived %}
+<div class="space-y-4">
+    <div class="flex flex-wrap items-start gap-3">
+        <div class="min-w-0 flex-1 space-y-1">
+            <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Boards</h1>
+            <p class="max-w-2xl text-[13.5px] text-text-2">The boards you open, who else opens them and why you do. Open one, or go to its access, settings or playbook.</p>
+        </div>
+        <a href="{% url 'boards:new' %}" class="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-semibold text-accent-text hover:border-accent-hover hover:bg-accent-hover sm:min-h-[34px]">+ New board</a>
+    </div>
+
+    <nav aria-label="Boards by state" class="flex gap-1 border-b border-border">
+        <a href="{% url 'boards:manage' %}"{% if not archived %} aria-current="page"{% endif %} class="-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 border-transparent px-3 text-[13px] font-medium text-text-2 hover:text-text aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-text sm:min-h-9">Active <span class="ai-count">{{ page.active_count }}</span></a>
+        <a href="{% url 'boards:manage' %}?tab=archived"{% if archived %} aria-current="page"{% endif %} class="-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 border-transparent px-3 text-[13px] font-medium text-text-2 hover:text-text aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-text sm:min-h-9">Archived <span class="ai-count">{{ page.archived_count }}</span></a>
+    </nav>
+
+    <div class="flex flex-wrap items-center gap-2">
+        <form method="get" action="{% url 'boards:manage' %}" role="search" class="flex min-w-0 flex-[1_1_18rem] flex-wrap items-center gap-2">
+            {% if archived %}<input type="hidden" name="tab" value="archived">{% endif %}
+            {% if filter.visibility %}<input type="hidden" name="visibility" value="{{ filter.visibility.value }}">{% endif %}
+            <input type="search" name="q" value="{{ filter.q }}" placeholder="Search boards" aria-label="Search boards" class="min-h-11 min-w-0 flex-[1_1_10rem] rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 text-[13.5px] text-text sm:min-h-[34px]">
+            {% if page.teams %}
+                <select name="team" aria-label="Team" class="min-h-11 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 text-[13px] text-text sm:min-h-[34px]">
+                    <option value="">All teams</option>
+                    {% for team in page.teams %}<option value="{{ team.id }}"{% if filter.team_id == team.id %} selected{% endif %}>{{ team.name }}</option>{% endfor %}
+                </select>
+            {% endif %}
+            <button type="submit" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong sm:min-h-[34px]">Filter</button>
+        </form>
+        <div role="group" aria-label="Visibility" class="flex flex-wrap gap-1">
+            <a href="{% querystring visibility=None %}"{% if not filter.visibility %} aria-current="true"{% endif %} class="inline-flex min-h-11 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-[12.5px] font-medium text-text-2 hover:border-border-strong aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft aria-[current=true]:text-text sm:min-h-[30px]">All</a>
+            <a href="{% querystring visibility='workspace' %}"{% if filter.visibility == "workspace" %} aria-current="true"{% endif %} class="inline-flex min-h-11 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-[12.5px] font-medium text-text-2 hover:border-border-strong aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft aria-[current=true]:text-text sm:min-h-[30px]">{% include "boards/_globe_icon.html" %}Workspace</a>
+            <a href="{% querystring visibility='team' %}"{% if filter.visibility == "team" %} aria-current="true"{% endif %} class="inline-flex min-h-11 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-[12.5px] font-medium text-text-2 hover:border-border-strong aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft aria-[current=true]:text-text sm:min-h-[30px]">{% include "boards/_team_icon.html" %}Team</a>
+            <a href="{% querystring visibility='private' %}"{% if filter.visibility == "private" %} aria-current="true"{% endif %} class="inline-flex min-h-11 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-[12.5px] font-medium text-text-2 hover:border-border-strong aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft aria-[current=true]:text-text sm:min-h-[30px]">{% include "boards/_lock_icon.html" %}Private</a>
+        </div>
+    </div>
+
+    {% if page.rows %}
+        {% if archived %}
+            {% with cols="sm:grid-cols-[minmax(0,2fr)_6rem_minmax(0,1fr)_6rem_6rem_6.5rem_5.5rem]" %}
+                {% include "boards/_manage_rows.html" %}
+            {% endwith %}
+        {% else %}
+            {% with cols="sm:grid-cols-[minmax(0,2fr)_6rem_minmax(0,1fr)_6rem_6rem_10rem]" %}
+                {% include "boards/_manage_rows.html" %}
+            {% endwith %}
+        {% endif %}
+    {% elif page.filtering %}
+        <p class="rounded-[var(--radius)] border border-border bg-surface px-4 py-3 text-[13px] text-text-2">No boards match. <a href="{% url 'boards:manage' %}{% if archived %}?tab=archived{% endif %}" class="font-medium text-accent hover:underline">Clear filters</a></p>
+    {% else %}
+        <p class="rounded-[var(--radius)] border border-border bg-surface px-4 py-3 text-[13px] text-text-2">{% if archived %}No archived boards.{% else %}No active boards.{% endif %}</p>
+    {% endif %}
+</div>
+{% endwith %}
+{% endblock %}

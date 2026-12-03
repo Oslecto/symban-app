@@ -1,0 +1,59 @@
+{% comment %}
+#board-content is what the column controls swap (boards/columns.js) and
+what the open board's poll re-renders (/live, K38): the flash messages and
+the columns. With the task modal open (deep link), its messages show in
+the modal. `poll` leaves the messages alone: a poll must not use up a flash
+meant for the next page. `data-stalls-at` (epoch seconds) is when the first
+working card becomes stalled if nothing happens (K70): no write marks that
+moment, so tasks/live.js asks for news then. A poll that knows the page's
+cursor also carries what others changed since it, for tasks/live.js to
+read out in #board-status (K39); hidden, so it is never read twice.
+{% endcomment %}
+<div id="board-content"{% if stalls_at %} data-stalls-at="{{ stalls_at|date:'U' }}"{% endif %} data-live-url="{% url 'boards:live' board.pk %}{{ view_query }}" data-view-query="{{ view_query }}">
+{% if poll and live_announcement is not None %}<p hidden data-live-announcement>{{ live_announcement }}</p>{% endif %}
+{% if messages and not task and not poll %}
+    <ul class="mb-3 space-y-2" role="status" data-board-messages>
+        {% for message in messages %}
+            <li class="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-2 text-[13px] {% if message.level_tag == 'error' %}text-err{% endif %}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+{% endif %}
+{% comment %}
+v6 .board/.col: columns side by side at least 260px wide; past the
+screen width the board scrolls sideways inside <main>, never the page.
+The grip in each header drags the column (boards/columns.js); the
+column menu's Move left/right is the keyboard way.
+{% endcomment %}
+<div id="board-columns" class="grid min-h-full auto-cols-[minmax(260px,1fr)] grid-flow-col items-start gap-3 pb-3" data-reorder-url="{% url 'boards:reorder_columns' board.pk %}{{ view_query }}">
+    {% for item in columns %}
+        {% with column=item.column tasks=item.tasks %}
+        <section aria-labelledby="column-{{ column.pk }}" class="min-h-40 rounded-[var(--radius-lg)] bg-surface-2 p-2.5" data-column="{{ column.pk }}">
+            <div class="relative mx-1 mb-2.5 mt-0.5 flex items-center gap-1.5">
+                <span data-column-handle="{{ column.pk }}" class="flex-none cursor-grab select-none text-text-3" title="Drag to reorder" aria-hidden="true">⠿</span>
+                <h2 id="column-{{ column.pk }}" class="flex min-w-0 items-center gap-2 text-[13px] font-semibold">
+                    <span class="truncate" data-column-name>{{ column.name }}</span>
+                    {% include "tasks/_column_count.html" with column_id=column.pk count=item.visible_count total=item.unfiltered_visible_count filtered=item.filtering %}
+                </h2>
+                {% include "boards/_column_menu.html" %}
+            </div>
+            {% comment %}A done subtask (K54) keeps an empty, hidden place in the list, so a drop's index stays its position in the column (tasks/drag.js).{% endcomment %}
+            <ol id="cards-{{ column.pk }}" class="min-h-8 space-y-2" data-cards data-column-id="{{ column.pk }}">
+                {% for task in tasks %}{% if task.folded %}<li hidden data-folded="{{ task.id }}"></li>{% elif task.id in item.filtered_ids %}<li hidden data-hidden-subtask="{{ task.id }}"></li>{% elif task.id in item.filtered_out_ids %}<li hidden data-filtered-out="{{ task.id }}"></li>{% else %}<li>{% include "tasks/_card.html" %}</li>{% endif %}{% endfor %}
+            </ol>
+            {% if item.filtering and item.visible_count == 0 %}<p class="mx-1 mt-2 rounded-[var(--radius-sm)] border border-dashed border-border px-2 py-3 text-center text-xs text-text-3">{% if field_filter_count or board_view.q %}No cards match here.{% else %}No cards with these labels{% endif %}</p>{% endif %}
+            {% if item.folded_note %}<p class="mx-1 mt-2 flex items-start gap-1.5 text-xs text-text-2">{% include "tasks/_subtask_icon.html" with icon="sub" %}<span>{{ item.folded_note }}</span></p>{% endif %}
+            {% if item.hidden_note %}<p class="mx-1 mt-2 flex items-start gap-1.5 text-xs text-text-2" data-hidden-note>{% include "tasks/_subtask_icon.html" with icon="sub" %}<span>{{ item.hidden_note }}</span></p>{% endif %}
+            <details class="mt-2" data-menu data-add-task>
+                <summary data-live-key="add-task-{{ column.pk }}" class="cursor-pointer list-none rounded-[var(--radius-sm)] p-1.5 text-[13px] text-text-3 hover:bg-surface hover:text-text [&::-webkit-details-marker]:hidden">+ Add task</summary>
+                {% include "tasks/_add_task_form.html" with column_id=column.pk %}
+            </details>
+            {% if forloop.last %}
+            {% comment %}K62: the way to the board's archived tasks (#20) closes the last column, by position, not by name: it moves with whichever column ends the board.{% endcomment %}
+            <a href="{% url 'boards:archived' board.pk %}" data-archived-link aria-label="Archived, {{ archived_count }} task{{ archived_count|pluralize }}" data-live-key="archived" class="mx-1 mt-2 flex min-h-8 items-center gap-1.5 border-t border-border pt-2 text-xs font-medium text-text-2 hover:text-text hover:underline">{% include "boards/_archive_icon.html" %}Archived{% if archived_count %} <b class="font-bold text-text">{{ archived_count }}</b>{% endif %}<span class="ml-auto" aria-hidden="true">→</span></a>
+            {% endif %}
+        </section>
+        {% endwith %}
+    {% endfor %}
+    {% include "boards/_add_column.html" %}
+</div>
+</div>

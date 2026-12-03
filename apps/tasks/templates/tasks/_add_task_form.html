@@ -1,0 +1,22 @@
+{% comment %}
+The inline '+ Add task' form of one column (v6 .addc). Enter submits (one
+text field); the button is there for touch and mouse. After each task htmx
+swaps in a fresh form marked data-task-created (the new card's key), and
+add_task.js closes it and puts focus back on '+ Add task' (K83).
+tasks/sending.js (K164) shows "Adding…" while it waits, drops a second
+Enter, grows the new card and says "Task K12 added.". Cancel only works with JS, so
+app.css shows it only under html[data-js]. The domain decides what a valid
+title is; its message is shown here.
+{% endcomment %}
+<form method="post" action="{% url 'tasks:create' column_id %}" hx-post="{% url 'tasks:create' column_id %}" hx-swap="outerHTML" hx-sync="this:drop" hx-request='{"timeout": 10000}' data-send="Adding…" data-column="{{ column_id }}" class="mt-2 space-y-2"{% if created %} data-task-created="{{ task.key }}"{% endif %}>
+    {% csrf_token %}
+    <label for="new-task-{{ column_id }}" class="sr-only">Title of the new task</label>
+    <input id="new-task-{{ column_id }}" name="title" value="{{ title|default:'' }}" placeholder="Task title" autocomplete="off" maxlength="200"
+           aria-describedby="column-{{ column_id }}{% if error %} new-task-{{ column_id }}-error{% endif %}"{% if error %} aria-invalid="true"{% endif %}
+           class="w-full rounded-[var(--radius-sm)] border border-[var(--border-input)] bg-surface px-2.5 py-[7px] text-[13px] text-text aria-[invalid=true]:border-err">
+    {% if error %}<p id="new-task-{{ column_id }}-error" class="text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+    <div class="flex gap-2">
+        <button type="submit" data-send-button class="min-h-8 rounded-[var(--radius-sm)] border border-accent bg-accent px-2.5 py-[5px] text-xs font-medium text-accent-text hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)]">Add task</button>
+        <button type="button" data-add-task-cancel class="min-h-8 rounded-[var(--radius-sm)] px-2.5 py-[5px] text-xs font-medium text-text-2 hover:bg-surface-2 hover:text-text">Cancel</button>
+    </div>
+</form>

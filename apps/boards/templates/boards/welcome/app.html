@@ -1,0 +1,19 @@
+{% extends "boards/welcome/_layout.html" %}
+{% block title %}Get started · Symban{% endblock %}
+{% comment %}Step 1: which AI app. A GET form, so Continue works without JS.{% endcomment %}
+{% block screen %}
+<div class="space-y-2">
+    <h1 id="wl-title" tabindex="-1" class="wl-h1">Let your AI set up Symban for you</h1>
+    <p class="wl-lead">Connect the AI app you already use. It asks what you do and builds your board, its AI helpers and the rules.</p>
+</div>
+<form method="get" action="{% url 'boards:welcome_connect' %}" class="space-y-5">
+    <fieldset class="space-y-2">
+        <legend class="mb-2 text-sm font-semibold text-text">Which AI app do you use?</legend>
+        {% for app in apps %}
+            <label class="cw-choice"><input type="radio" name="app" value="{{ app.key }}"{% if app.key == picked %} checked{% endif %}><span><strong class="font-semibold text-text">{{ app.name }}</strong> <span class="block text-xs text-text-2">{{ app.summary }}</span></span></label>
+        {% endfor %}
+    </fieldset>
+    <div class="wl-actions"><span></span><button type="submit" class="cw-btn cw-btn-primary">Continue</button></div>
+</form>
+<p class="wl-note">No AI app? <a href="{% url 'boards:welcome_board' %}" class="wl-link">Make a board myself</a></p>
+{% endblock %}

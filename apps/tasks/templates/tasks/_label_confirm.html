@@ -1,0 +1,15 @@
+{% comment %}
+Delete confirm (K158.2). Focus starts on Cancel. The count is how many
+cards carry the label, archived ones included.
+{% endcomment %}
+<div class="label-confirm" role="alertdialog" aria-modal="true" aria-labelledby="label-confirm-title" aria-describedby="label-confirm-body">
+    <h2 id="label-confirm-title" class="m-0 text-base font-semibold">Delete label “{{ editing.name }}”?</h2>
+    <p id="label-confirm-body" class="m-0 mt-1.5 text-[13.5px] text-text-2">{% if editing.task_count == 0 %}This label isn't on any card.{% elif editing.task_count == 1 %}This label is on 1 card. Deleting it removes it from all of them.{% else %}This label is on {{ editing.task_count }} cards. Deleting it removes it from all of them.{% endif %} This can't be undone.</p>
+    <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="button" id="label-confirm-cancel" data-label-cancel autofocus class="min-h-9 rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">Cancel</button>
+        <form method="post" action="{% url 'tasks:label_delete' task.id editing.id %}">
+            {% csrf_token %}
+            <button type="submit" id="label-confirm-delete" class="min-h-9 rounded-[var(--radius-sm)] border border-err bg-err px-3 text-[13px] font-semibold text-err-text hover:brightness-95" hx-post="{% url 'tasks:label_delete' task.id editing.id %}" hx-target="#labels-popover" hx-swap="innerHTML" hx-include="closest form">Delete label</button>
+        </form>
+    </div>
+</div>

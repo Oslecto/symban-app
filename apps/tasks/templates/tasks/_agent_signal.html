@@ -1,0 +1,7 @@
+{% comment %}
+An agent's status on its avatar (K49): a pulsing dot for working, a hollow
+ring that does not pulse for stalled (working, task quiet for over 30 min,
+K70), a "!" badge for error, nothing for stopped and none. `signal` is CardAssignee.signal (or
+TaskCard.hidden_signal on the "+N" bubble). The avatar needs `relative`. The
+2px surface border keeps the dot readable on any agent color (app.css).
+{% endcomment %}{% if signal %}<span class="avatar-signal st-{{ signal }}" aria-hidden="true">{% if signal == "error" %}!{% endif %}</span>{% endif %}

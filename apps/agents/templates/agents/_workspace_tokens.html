@@ -1,0 +1,88 @@
+{% comment %}
+Access keys (K31.1 workspace MCP tokens; K121.2 "Advanced"): optional, one per
+app that cannot sign in, many at once. Closed unless a key was just created
+or replaced, the label was refused, or signing in is off (then keys are the
+only way in). Each row is replaced or deleted on its own, behind a
+confirmation alertdialog. A fresh key shows once, in its row; afterwards only
+its first characters. The label is never typed back on an error.
+{% endcomment %}<details id="access-keys" class="ai-disclosure"{% if new_workspace_token_id or workspace_token_error or not oauth_mcp_url %} open{% endif %}>
+    <summary>Advanced: access keys <span class="ai-count">{{ workspace_tokens|length }}</span></summary>
+    <div class="ai-disclosure-body space-y-3">
+        <p class="max-w-2xl text-xs text-text-2">For scripts and apps that can't sign in to Symban. A key opens the whole workspace, so treat it like a password and create one per app.</p>
+
+        {% if workspace_tokens %}
+            <ul class="divide-y divide-border" aria-label="Access keys">
+                {% for token in workspace_tokens %}
+                    {% with name=token.label|default:"Unlabeled key" %}
+                    <li class="space-y-2 py-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="truncate text-[13.5px] font-semibold text-text">{{ name }}</p>
+                                <p class="text-xs text-text-2">Created {{ token.created_at|date:"M j, Y" }} · {% if token.last_used_at %}used {{ token.last_used_at|timesince }} ago{% else %}never used{% endif %} · starts with <code class="font-[family-name:var(--mono)]">{{ token.prefix }}</code></p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" command="show-modal" commandfor="confirm-ws-replace-{{ token.id }}" aria-label="Replace {{ name }} ({{ token.prefix }}…)" class="ai-btn">Replace</button>
+                                <button type="button" command="show-modal" commandfor="confirm-ws-delete-{{ token.id }}" aria-label="Delete {{ name }} ({{ token.prefix }}…)" class="ai-btn ai-btn-danger">Delete</button>
+                            </div>
+                        </div>
+                        {% url 'agents:rotate_workspace_token' token.id as replace_url %}
+                        {% include "agents/_confirm_workspace_token_dialog.html" with kind="replace" action=replace_url title_verb="Replace" title_subject="this key" confirm="Replace key" tone="accent" body="The old key stops working right away and you get a new one to paste into that app. Other keys keep working." %}
+                        {% url 'agents:revoke_workspace_token' token.id as delete_url %}
+                        {% include "agents/_confirm_workspace_token_dialog.html" with kind="delete" action=delete_url title_verb="Delete" title_subject=name confirm="Delete key" body="The app using it can no longer reach Symban. Other keys keep working." %}
+
+                        {% if token.id == new_workspace_token_id %}
+                            <div class="space-y-3 rounded-[var(--radius)] border border-accent bg-accent-soft p-3" role="status">
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.06em] text-accent">Copy this key now</p>
+                                <p class="text-xs text-text-2">You won't see it again. Paste the address and the key into your app.</p>
+                                <div>
+                                    <label for="ws-address-{{ token.id }}" class="mb-1 block text-xs font-semibold text-text-2">Address</label>
+                                    <div class="flex gap-2">
+                                        <input id="ws-address-{{ token.id }}" readonly value="{{ new_workspace_token.endpoint }}" class="ai-input">
+                                        <button type="button" data-copy="ws-address-{{ token.id }}" class="ai-btn">Copy</button>
+                                    </div>
+                                    <span id="ws-address-{{ token.id }}-copy-status" class="sr-only" role="status" aria-live="polite"></span>
+                                </div>
+                                <div>
+                                    <label for="ws-key-{{ token.id }}" class="mb-1 block text-xs font-semibold text-text-2">Key</label>
+                                    <div class="flex flex-wrap gap-2">
+                                        <input id="ws-key-{{ token.id }}" readonly value="{{ new_workspace_token.masked_key }}"
+                                               data-masked="{{ new_workspace_token.masked_key }}"
+                                               data-revealed="{{ new_workspace_token.key }}"
+                                               data-copy-value="{{ new_workspace_token.key }}"
+                                               class="ai-input basis-full sm:basis-48">
+                                        <button type="button" data-reveal="ws-key-{{ token.id }}" aria-pressed="false" class="ai-btn">Show</button>
+                                        <button type="button" data-copy="ws-key-{{ token.id }}" class="ai-btn-primary">Copy</button>
+                                    </div>
+                                    <span id="ws-key-{{ token.id }}-copy-status" class="sr-only" role="status" aria-live="polite"></span>
+                                </div>
+                                <details data-technical class="ai-tech">
+                                    <summary>Technical details</summary>
+                                    <div>
+                                        <p>Symban speaks MCP. The app sends the key in the <code>Authorization</code> header: <code class="mt-1 block break-all">Authorization: {{ new_workspace_token.masked_header_value }}</code></p>
+                                        <p>Reading needs no agent. Every change names the agent it acts as in <code>as_agent</code>; agents are listed on the <a href="{% url 'agents:list' %}" class="text-accent underline underline-offset-2">Agents page</a>.</p>
+                                        <p>The list shows each key's prefix, its first characters, to tell keys apart. Only people manage access keys, on this page: an agent can create agents through MCP, but cannot get, replace or delete keys.</p>
+                                    </div>
+                                </details>
+                            </div>
+                        {% endif %}
+                    </li>
+                    {% endwith %}
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-xs text-text-2">No access keys.</p>
+        {% endif %}
+
+        <form method="post" action="{% url 'agents:issue_workspace_token' %}" class="flex flex-wrap items-end gap-2" novalidate>
+            {% csrf_token %}
+            <div class="min-w-0 flex-1 basis-48">
+                <label for="workspace-token-label" class="mb-1 block text-xs font-semibold text-text-2">Key name (optional)</label>
+                <input id="workspace-token-label" name="label" maxlength="40" autocomplete="off" placeholder="e.g. Build server"
+                       {% if workspace_token_error %}aria-invalid="true" aria-describedby="workspace-token-error"{% endif %}
+                       class="w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-[5px] text-[13px] text-text aria-[invalid=true]:border-err">
+            </div>
+            <button type="submit" class="ai-btn-primary">Create an access key</button>
+            {% if workspace_token_error %}<p id="workspace-token-error" class="basis-full text-xs font-medium text-err" role="alert">{{ workspace_token_error }}</p>{% endif %}
+        </form>
+    </div>
+</details>

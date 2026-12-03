@@ -1,0 +1,21 @@
+{% comment %}
+Confirmation for an action that breaks how the agent talks to Symban:
+since K64, only revoking its legacy MCP token.
+Params: agent, kind (revoke), action (POST url), title, body, confirm.
+Cancel comes first so it is the initial focus: a stray Enter does nothing.
+{% endcomment %}
+<dialog id="confirm-{{ kind }}-{{ agent.id }}" role="alertdialog" aria-modal="true"
+        aria-labelledby="confirm-{{ kind }}-{{ agent.id }}-title" aria-describedby="confirm-{{ kind }}-{{ agent.id }}-body"
+        class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[var(--radius)] border border-border bg-surface p-5 text-text shadow-[var(--shadow-lg)] backdrop:bg-black/40">
+    <h2 id="confirm-{{ kind }}-{{ agent.id }}-title" class="text-sm font-semibold">{{ title }}</h2>
+    <p id="confirm-{{ kind }}-{{ agent.id }}-body" class="mt-2 text-[13px] text-text-2"><strong class="font-semibold text-text">{{ agent.name }}:</strong> {{ body }}</p>
+    <div class="mt-4 flex justify-end gap-2">
+        <form method="dialog">
+            <button type="submit" autofocus class="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong">Cancel</button>
+        </form>
+        <form method="post" action="{{ action }}">
+            {% csrf_token %}
+            <button type="submit" class="rounded-[var(--radius-sm)] border border-err bg-err px-3 py-[7px] text-[13px] font-medium text-err-text">{{ confirm }}</button>
+        </form>
+    </div>
+</dialog>

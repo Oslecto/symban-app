@@ -1,0 +1,5 @@
+{
+  "title": "Nightly backup failed",
+  "description": "pg_dump exited with code 1 on db-2.",
+  "severity": "high"
+}

@@ -1,0 +1,21 @@
+{% comment %}The public site's footer (K166.3, K245), shared by the home and the landing pages (K337). `signup_href` as in site_header.html.{% endcomment %}
+<footer class="border-t border-border bg-surface">
+    <div class="home-wrap flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4 text-[12.5px] text-text-2">
+        <span>Symban</span>
+        <p>Made by people and agents, for people and agents <span class="text-accent" aria-hidden="true">♥</span></p>
+        <nav class="home-links" aria-label="Site">
+            {% if signed_in %}
+                <a href="{% url 'core:my_boards' %}">Go to your boards</a>
+            {% else %}
+                <a href="{% url 'core:login' %}">Sign in</a>
+                {% if signup_available %}
+                    <a href="{{ signup_href }}">Create free account</a>
+                {% endif %}
+            {% endif %}
+            <a href="{% url 'core:terms' %}">Terms</a>
+            <a href="{% url 'core:privacy' %}">Privacy</a>
+            <a href="https://x.com/Symban_app" rel="noopener">Contact: @Symban_app on X</a>
+            <a href="mailto:support@symban.app">Email: support@symban.app</a>
+        </nav>
+    </div>
+</footer>

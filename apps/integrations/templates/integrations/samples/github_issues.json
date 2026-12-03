@@ -1,0 +1,11 @@
+{
+  "action": "opened",
+  "issue": {
+    "number": 412,
+    "title": "Board switcher loses focus on Esc",
+    "body": "Steps: open the switcher, press Esc. The focus goes to the page.",
+    "html_url": "https://github.com/acme/symban/issues/412",
+    "user": {"login": "marina"}
+  },
+  "repository": {"name": "symban", "full_name": "acme/symban"}
+}

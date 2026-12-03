@@ -1,0 +1,5 @@
+{% comment %}Update of the top-bar @ button (tasks/_mentions.html): its face and panel out of band, leaving the <details>/<summary> that may hold focus in place.{% endcomment %}
+{% include "tasks/_mentions_button.html" with oob=True %}
+{% include "tasks/_mentions_list.html" with oob=True %}
+{% include "tasks/_mentions_new.html" with oob=True where="avatar" %}
+{% include "tasks/_mentions_new.html" with oob=True where="menu" %}

@@ -1,0 +1,12 @@
+{% comment %}
+"All subtasks done" and "Move to <last column>" (K54), on the parent card
+and in its modal: move_task to the top of the board's last column, as the
+playbook asks; tasks/subtasks.js asks the board for the news at once.
+{% endcomment %}<form method="post" action="{% url 'tasks:move' task.id %}" hx-post="{% url 'tasks:move' task.id %}" hx-swap="none" data-board-refresh class="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-ok">
+    {% csrf_token %}
+    <input type="hidden" name="column_id" value="{{ task.done_column_id }}">
+    <input type="hidden" name="position" value="0">
+    {% include "tasks/_subtask_icon.html" with icon="done" %}
+    <span>All subtasks done</span>
+    <button type="submit" data-live-key="move-done-{{ task.id }}" class="rounded-[var(--radius-sm)] bg-accent px-2.5 py-1 font-semibold text-accent-text hover:bg-accent-hover">Move to {{ task.done_column_name }}</button>
+</form>

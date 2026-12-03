@@ -1,0 +1,18 @@
+{% comment %}
+K161: amber means this board only. The other boards' requests are a quiet
+gray "+N", never amber; with nothing here the pill stays neutral. Below
+1024px the words go and only the numbers show (K423). The visible parts are
+aria-hidden: one sentence names the whole state for screen readers.
+data-here/data-elsewhere let tasks/motion.js tell what changed (K161 motion).
+Nothing waiting on any board: data-waiting-none, and app.css hides the
+whole counter (the owner on K180, comment 6099); the poll's next pill brings it
+back.
+{% endcomment %}<span id="waiting-pill"{% if oob %} hx-swap-oob="true"{% endif %} data-here="{{ waiting.here_count }}" data-elsewhere="{{ waiting.elsewhere_count }}"{% if not waiting.here_count and not waiting.elsewhere_count %} data-waiting-none{% endif %} class="flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-[5px] text-[12.5px] font-semibold {% if waiting.here_count %}border-wait-border bg-wait-soft text-wait{% else %}border-border bg-surface text-text-2{% endif %}">
+    {% if waiting.here_count %}
+        <span class="sr-only">{{ waiting.here_count }} waiting on this board{% if waiting.elsewhere_count %}, {{ waiting.elsewhere_count }} on other boards{% endif %}</span>
+        <span class="max-lg:hidden" aria-hidden="true">Waiting on you</span> <b class="rounded-full bg-wait px-[7px] text-[11.5px] text-wait-text" aria-hidden="true" data-waiting-here>{{ waiting.here_count }}</b>{% if waiting.elsewhere_count %} {% include "tasks/_waiting_elsewhere.html" %}{% endif %}
+    {% elif waiting.elsewhere_count %}
+        <span class="sr-only">Nothing waiting on this board, {{ waiting.elsewhere_count }} on other boards</span>
+        <span class="max-lg:hidden" aria-hidden="true">Nothing here</span> {% include "tasks/_waiting_elsewhere.html" %}
+    {% endif %}
+</span>

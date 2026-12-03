@@ -1,0 +1,1 @@
+{% comment %}When an archived board was archived and by whom (K157.6); "by" only when someone is named. Params: board (ArchivedBoard), lower (mid-sentence).{% endcomment %}{% if lower %}archived{% else %}Archived{% endif %} {{ board.archived_at|date:"M j, Y" }}{% if board.archived_by %} by {{ board.archived_by }}{% endif %}

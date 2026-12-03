@@ -1,0 +1,12 @@
+{% comment %}
+One subtask in a parent's list (K54), on the card and in the modal: icon,
+a screen-reader state, the name (a link to its modal) and the pill with its
+column, on two lines. `wrap`: the name wraps (modal) instead of being cut
+(card). `pill=False`: a modal group already names the column; a waiting
+subtask keeps its pill, which says "Waiting".
+{% endcomment %}<li class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-b border-border py-1.5 last:border-b-0 {% if wrap %}text-[13px]{% else %}text-xs{% endif %}">
+    {% include "tasks/_subtask_icon.html" with icon=subtask.state %}
+    <span class="sr-only">{% if subtask.state == "done" %}Done: {% elif subtask.state == "waiting" %}Waiting on you: {% else %}Not done: {% endif %}</span>
+    <a href="{% url 'tasks:detail' subtask.id %}" hx-get="{% url 'tasks:detail' subtask.id %}" hx-target="#task-modal-slot" data-subtask-row class="min-w-0 flex-[1_1_calc(100%-20px)] rounded-sm text-text hover:underline {% if wrap %}[overflow-wrap:anywhere]{% else %}truncate{% endif %}">{{ subtask.title }}</a>
+    {% if pill is not False or subtask.state == "waiting" %}<span class="ml-5 whitespace-nowrap rounded-full border px-1.5 text-[11px] font-semibold {% if subtask.state == 'done' %}border-ok/30 bg-ok-soft text-ok{% elif subtask.state == 'waiting' %}border-wait-border bg-wait-soft text-wait{% else %}border-border bg-surface-2 text-text-2{% endif %}">{% if subtask.state == "done" %}Done{% elif subtask.state == "waiting" %}Waiting · {{ subtask.column_name }}{% else %}{{ subtask.column_name }}{% endif %}</span>{% endif %}
+</li>

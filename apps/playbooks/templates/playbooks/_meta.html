@@ -1,0 +1,6 @@
+{% comment %}"Version 8 · edited by Kanban CEO [Agent] · 6 Nov 2026, 13:40" for `revision`.{% endcomment %}
+<p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-text-3">
+    <span>Version {{ revision.version }}</span><span aria-hidden="true">·</span>
+    <span>{% if revision.reverted_from_version %}restored from version {{ revision.reverted_from_version }} by{% else %}edited by{% endif %} {% include "playbooks/_author.html" with author=revision.author %}</span><span aria-hidden="true">·</span>
+    <time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"j M Y, H:i" }}</time>
+</p>

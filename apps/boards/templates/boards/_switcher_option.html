@@ -1,0 +1,11 @@
+{% load site_urls %}{% comment %}
+One board of the switcher (_switcher_options.html). Params: item (the board), waiting_count,
+current_id, owner (listed under "Owner access", K395.6), leader (under "Leader access", K398.5).
+{% endcomment %}<li>
+    <a href="{% board_url item.pk item.name %}"{% if item.pk == current_id %} aria-current="page"{% endif %} class="flex items-center gap-2.5 rounded-lg p-2 text-[13.5px] text-text hover:bg-surface-2 aria-[current=page]:font-semibold">
+        <span class="w-4 flex-none text-center font-bold text-accent" aria-hidden="true">{% if item.pk == current_id %}✓{% endif %}</span>
+        <span class="min-w-0 flex-1 truncate">{{ item.name }}</span>
+        {% if item.visibility == "private" %}<span class="flex-none text-accent" title="Private">{% include "boards/_lock_icon.html" %}</span><span class="sr-only">, private{% if leader %}, Leader access{% endif %}{% if owner %}, Owner access{% endif %}</span>{% elif item.visibility == "team" %}<span class="flex-none text-accent" title="Team">{% include "boards/_team_icon.html" %}</span><span class="sr-only">, team{% if owner %}, Owner access{% endif %}</span>{% endif %}
+        {% if waiting_count %}<span class="flex-none rounded-full bg-wait px-[7px] text-[11px] font-bold text-wait-text" aria-hidden="true" title="waiting on you">{{ waiting_count }}</span><span class="sr-only">{{ waiting_count }} waiting on you</span>{% endif %}
+    </a>
+</li>

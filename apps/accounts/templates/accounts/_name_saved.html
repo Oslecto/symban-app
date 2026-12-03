@@ -1,0 +1,6 @@
+{% include "accounts/_profile.html" %}
+{% include "accounts/_identity.html" with oob=True %}
+{% include "core/includes/avatar_menu.html" with oob=True %}
+<div id="toasts" hx-swap-oob="innerHTML">
+    <p class="toast" role="status" aria-live="polite" data-toast><span class="toast-mark" aria-hidden="true">✓</span> Your name was updated.</p>
+</div>

@@ -1,0 +1,23 @@
+{% extends "core/settings/base.html" %}
+{% comment %}
+K419: the Settings hub's index, the avatar menu's way in on a phone. Each row, a link as a
+whole, leads to one page and says what it holds. No way back on a phone: the brand goes home.
+{% endcomment %}
+{% block back %}{% endblock %}
+{% block settings_content %}
+<div class="space-y-1">
+    <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Settings</h1>
+    <p class="text-[13.5px] text-text-2">The workspace's boards, people and AI connections, and your own account.</p>
+</div>
+<p class="px-0.5 pt-2 text-[11.5px] font-bold uppercase tracking-[.06em] text-text-3">Workspace</p>
+<ul aria-label="Workspace settings" class="divide-y divide-border overflow-hidden rounded-[var(--radius)] border border-border bg-surface">
+    {% url 'boards:manage' as href %}{% include "core/settings/_index_row.html" with label="Boards" hint="Open a board, its access or its settings" %}
+    {% url 'workspaces:members' as href %}{% include "core/settings/_index_row.html" with label="Members" hint="People in the workspace and their roles" %}
+    {% url 'workspaces:teams' as href %}{% include "core/settings/_index_row.html" with label="Teams" hint="Groups a board can open to" %}
+    {% url 'agents:connect' as href %}{% include "core/settings/_index_row.html" with label="Connect AI" hint="AI apps and access keys of the workspace" %}
+</ul>
+<p class="px-0.5 pt-2 text-[11.5px] font-bold uppercase tracking-[.06em] text-text-3">You</p>
+<ul aria-label="Your settings" class="divide-y divide-border overflow-hidden rounded-[var(--radius)] border border-border bg-surface">
+    {% url 'accounts:account' as href %}{% include "core/settings/_index_row.html" with label="Account settings" hint=user.email %}
+</ul>
+{% endblock %}

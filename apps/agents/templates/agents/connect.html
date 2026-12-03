@@ -1,0 +1,29 @@
+{% extends "core/settings/base.html" %}
+{% load static %}
+
+{% block title %}Connect AI · Settings · Symban{% endblock %}
+{% block settings_nav %}{% include "core/settings/_nav.html" with current="connect" %}{% endblock %}
+{% block crumb %}{% url 'core:settings' as settings_url %}{% include "boards/_crumb.html" with label="Settings" href=settings_url %}{% include "boards/_crumb.html" with label="Connect AI" %}{% endblock %}
+
+{% block extra_head %}<script src="{% static 'agents/copy.js' %}" defer></script><script src="{% static 'agents/connect_wizard.js' %}" defer></script>{% endblock %}
+
+{% comment %}
+Connect AI (K121.2, Design: K121 prototype B v3, the contract for copy and
+states): the status first (nothing connected, or the connected apps), then
+the access keys in a closed "Advanced" section. Technical words (as_agent,
+the Authorization header, the key prefix) only appear in "Technical details".
+The "Connect an AI app" button opens the assistant, <dialog id="connect-wizard">,
+which is K121.3's. Since K409.3 it is the workspace's own page (the account menu's
+"Connect AI"), no longer under "AI & agents": agents and the playbook are each board's.
+{% endcomment %}
+{% block settings_content %}
+<div class="space-y-5">
+<div class="space-y-1">
+    <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Connect AI</h1>
+    <p class="max-w-[62ch] text-sm text-text-2">Let an AI assistant, such as Claude, read your boards and update tasks for you. You set this up once for the whole workspace.</p>
+</div>
+{% include "agents/_oauth_connections.html" %}
+{% include "agents/_workspace_tokens.html" %}
+</div>
+{% include "agents/_connect_wizard.html" %}
+{% endblock %}

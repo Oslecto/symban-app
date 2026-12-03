@@ -1,0 +1,6 @@
+{% include "accounts/_email.html" %}
+{% if toast %}
+<div id="toasts" hx-swap-oob="innerHTML">
+    <p class="toast" role="status" data-toast><span class="toast-mark" aria-hidden="true">✓</span> {{ toast }}</p>
+</div>
+{% endif %}

@@ -1,0 +1,10 @@
+{% comment %}
+One "Who can open it" choice (K395.6), on the Access page and the New board form: a card
+with its icon, its name and what it means; the checked one is outlined in the accent.
+Params: value ("workspace", "team" or "private"), title, text, current (the checked value),
+disabled ("disabled" or ""), name (the input's, "visibility" by default).
+{% endcomment %}<label class="relative flex cursor-pointer flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface px-3 py-2.5 hover:border-border-strong has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+    <input type="radio" name="{{ name|default:'visibility' }}" value="{{ value }}"{% if current == value %} checked{% endif %}{% if disabled %} disabled{% endif %} class="sr-only">
+    <span class="flex items-center gap-1.5 text-[13.5px] font-semibold text-text">{% if value == "private" %}{% include "boards/_lock_icon.html" %}{% elif value == "team" %}{% include "boards/_team_icon.html" %}{% else %}{% include "boards/_globe_icon.html" %}{% endif %}{{ title }}</span>
+    <span class="text-xs text-text-2">{{ text }}</span>
+</label>

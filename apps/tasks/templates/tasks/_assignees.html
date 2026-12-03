@@ -1,0 +1,56 @@
+{% comment %}
+Assignees block of the task modal (v6 modal rail .pchip + "+ Add person or agent…"). A
+working agent reads "Working since 14:02 · last activity 14:05" (K70), and
+an agent with a signal whose connection runs it under that, "via Rita
+Moraes" (K240.2). Swapped
+whole by htmx after each change. A native <select> keeps keyboard
+type-ahead and works on phones; adding is an explicit button because some
+browsers fire `change` on every arrow key.
+{% endcomment %}
+<section id="assignees" aria-labelledby="assignees-title" class="space-y-2">
+    <h3 id="assignees-title" class="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">Assignees</h3>
+    {% if task.assignees %}
+        <ul class="space-y-1.5">
+            {% for assignee in task.assignees %}
+                <li class="flex items-center gap-2 rounded-[10px] border border-border bg-surface py-1 pl-1.5 pr-1 text-[12.5px]"{% if assignee.is_agent %} style="border-color: color-mix(in srgb, var(--agent-{{ assignee.color }}) 40%, var(--surface)); background-color: color-mix(in srgb, var(--agent-{{ assignee.color }}) 7%, var(--surface))"{% endif %}>
+                    {% include "tasks/_avatar.html" with agent=assignee.is_agent initials=assignee.initials color=assignee.color image_id=assignee.image_id signal=assignee.signal size="h-[22px] w-[22px] text-[10px]" %}
+                    <span class="min-w-0 flex-1 leading-tight">
+                        <span class="block truncate font-medium text-text">{{ assignee.name }}</span>
+                        {% if assignee.status == "working" %}
+                            <span class="block text-[11px] text-text-2">Working since {{ assignee.status_since|time:"H:i" }}{% if task.last_activity_at %} · last activity {{ task.last_activity_at|time:"H:i" }}{% endif %}</span>
+                        {% elif assignee.signal == "error" %}
+                            <span class="block text-[11px] font-semibold text-err">Error</span>
+                        {% endif %}
+                        {% if assignee.via_line %}<span class="block truncate text-[11px] text-text-2">{{ assignee.via_line }}</span>{% endif %}
+                    </span>
+                    <form method="post" action="{% url 'tasks:unassign' task.id %}" hx-post="{% url 'tasks:unassign' task.id %}" hx-target="#assignees" hx-swap="outerHTML">
+                        {% csrf_token %}
+                        <button type="submit" name="assignee" value="{{ assignee.actor.kind }}:{{ assignee.actor.id }}" aria-label="Remove {{ assignee.name }}" class="grid h-[22px] w-[22px] place-items-center rounded-full text-sm leading-none text-text-3 hover:bg-surface-2 hover:text-err">×</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-[12.5px] text-text-3">Nobody yet.</p>
+    {% endif %}
+
+    {% if options %}
+        <form method="post" action="{% url 'tasks:assign' task.id %}" hx-post="{% url 'tasks:assign' task.id %}" hx-target="#assignees" hx-swap="outerHTML" class="flex gap-1.5">
+            {% csrf_token %}
+            <label for="assignee-picker" class="sr-only">Add person or agent</label>
+            <select id="assignee-picker" name="assignee" required{% if autofocus %} autofocus{% endif %}{% if error %} aria-invalid="true" aria-describedby="assignee-error"{% endif %}
+                    class="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2 py-1.5 text-[12.5px] text-text">
+                <option value="">+ Add person or agent…</option>
+                {% regroup options by is_agent as groups %}
+                {% for group in groups %}
+                    <optgroup label="{% if group.grouper %}Agents{% else %}People{% endif %}">
+                        {% for option in group.list %}<option value="{{ option.actor.kind }}:{{ option.actor.id }}">{{ option.name }}</option>{% endfor %}
+                    </optgroup>
+                {% endfor %}
+            </select>
+            <button type="submit" class="rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 text-xs font-medium text-text hover:border-border-strong">Add</button>
+        </form>
+    {% endif %}
+    {% if error %}<p id="assignee-error" class="text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+</section>
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% endif %}

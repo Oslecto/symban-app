@@ -1,0 +1,33 @@
+{% comment %}
+K232.1: the signed-in person's own notification choice. Without JS only the
+note shows: the browser's permission can only be asked by a script. With JS
+(accounts/notifications.js) the form shows; ticking "Browser notifications"
+asks the browser first and posts only on a yes. The hidden inputs carry
+both values, so saving one keeps the other. "Play a sound" stands on its
+own (K238.2): the chime needs no browser notification. The
+data-notify-msg lines are what this browser allows (the script shows one);
+they carry no display utility, which would beat the hidden attribute.
+Posts for request.user only: no user id anywhere.
+{% endcomment %}<section id="notifications" aria-labelledby="notifications-heading" class="mb-4 scroll-mt-4 rounded-[var(--radius-lg)] border border-border bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+    <h2 id="notifications-heading" class="text-base font-semibold tracking-[-0.01em] text-text">Notifications</h2>
+    <p class="mb-3 text-[13.5px] text-text-2">While a board is open, Symban can let you know when someone mentions you on one of its cards or an agent asks for your approval on one.</p>
+    <p class="text-[13px] text-text-2" data-notify-nojs>Turn on JavaScript to use browser notifications.</p>
+    <form method="post" action="{% url 'accounts:notifications' %}" hx-post="{% url 'accounts:notifications' %}" hx-trigger="notify-save" hx-target="#notifications" hx-swap="outerHTML" data-notify-form hidden>
+        {% csrf_token %}
+        <input type="hidden" name="browser" value="{% if notifications.browser %}1{% else %}0{% endif %}" data-notify-browser-value>
+        <input type="hidden" name="sound" value="{% if notifications.sound %}1{% else %}0{% endif %}" data-notify-sound-value>
+        <label for="notify-browser" class="inline-flex min-h-[34px] cursor-pointer items-center gap-2 text-[13.5px] font-semibold text-text has-[:disabled]:cursor-default has-[:disabled]:text-text-2"><input class="h-4 w-4 shrink-0 accent-[var(--accent)]" id="notify-browser" type="checkbox" aria-describedby="notify-browser-help" data-notify-browser{% if notifications.browser %} checked{% endif %}>Browser notifications</label>
+        <p id="notify-browser-help" class="text-[12.5px] text-text-2">Shown only while the tab is in the background.</p>
+        <div role="status" class="text-[13px]">
+            <p class="font-semibold text-ok" data-notify-msg="on" hidden><span aria-hidden="true">✓</span> On in this browser</p>
+            <div data-notify-msg="pending" hidden><p class="flex flex-wrap items-center gap-2 text-text-2">On for your account, not yet in this browser.<button type="button" class="min-h-[34px] rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 text-[13px] font-semibold text-text hover:border-text-3" data-notify-allow>Allow in this browser</button></p></div>
+            <p class="text-text-2" data-notify-msg="unsupported" hidden>This browser doesn't support notifications.</p>
+        </div>
+        <p role="alert" class="mt-1 text-[12.5px] font-medium text-err" data-notify-msg="blocked" hidden>Your browser blocked notifications for Symban. Allow them in the site settings, then turn this on again.</p>
+        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <label for="notify-sound" class="inline-flex min-h-[34px] cursor-pointer items-center gap-2 text-[13.5px] font-semibold text-text has-[:disabled]:cursor-default has-[:disabled]:text-text-2"><input class="h-4 w-4 shrink-0 accent-[var(--accent)]" id="notify-sound" type="checkbox" aria-describedby="notify-sound-help" data-notify-sound{% if notifications.sound %} checked{% endif %}>Play a sound</label>
+            <button type="button" class="min-h-[34px] rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 text-[13px] font-semibold text-text hover:border-text-3 disabled:cursor-default disabled:border-border disabled:text-text-2" data-notify-test>Test sound</button>
+        </div>
+        <p id="notify-sound-help" class="text-[12.5px] text-text-2">A chime right away, whether the tab is in front or in the background.</p>
+    </form>
+</section>

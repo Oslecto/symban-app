@@ -1,0 +1,10 @@
+{% extends "core/errors/page.html" %}
+
+{% block title %}Not allowed · Symban{% endblock %}
+{% block code %}Error 403{% endblock %}
+{% block heading %}You can't do that{% endblock %}
+{% block message %}Your role in this workspace doesn't allow it. Ask a workspace owner if you need it.{% endblock %}
+
+{% block actions %}
+    <a href="{% url 'core:my_boards' %}" class="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-sm)] bg-accent px-4 py-2 text-sm font-semibold text-accent-text hover:bg-accent-hover">Go to your boards</a>
+{% endblock %}

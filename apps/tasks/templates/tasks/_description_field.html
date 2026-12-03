@@ -1,0 +1,70 @@
+{% comment %}
+The task description in the modal (v6 .descv). Read mode: the Markdown
+source rendered by the `markdown_checklist` tag (core/rich_text.py), mentions as chips (K115), in a .md
+prose block, never inside a button, so its links open without starting an
+edit. A separate Edit button (and, when empty, the prompt) turns it into a
+textarea holding the raw source (tasks/inline_edit.js). Ctrl+Enter, Save or
+leaving the field saves through tasks:edit (update_task); Esc or Cancel
+cancels. A save the domain refuses (a mention of someone who cannot be
+mentioned, K115) comes back in edit mode with `error` and what was
+`typed`. Rendered by the modal and as the htmx answer to a save; `status`
+goes to the modal's live region, out of band. `data-original` is the saved
+source, which Esc and Cancel put back. The newline right after <textarea> is
+dropped by the HTML parser, so a source starting with one keeps it.
+K89.3: Save shows the typed text at once (tasks/inline_edit.js), from the
+<template data-optimistic>; the answer then replaces the whole field.
+K91.3: an image pasted or dropped on the textarea is attached and its
+Markdown inserted (tasks/attachments.js); what went wrong goes to the
+[data-upload-alert] after the form (outside it: Cancel clears the form's
+own alerts). K115.6: `@` offers the people and agents to mention
+(tasks/mentions.js, data-mention).
+K368: a description longer than 5 lines is clamped by tasks/compact.js,
+whose Show more button is the fade band over the read view ([data-read] is
+its positioning box); it opens the text, never the editor.
+K392: the read view is a quote source and one Tab stop (tasks/quote.js):
+select text, or ↑ ↓ to pick blocks and Q, quotes it into the comment under
+"In the description:"; the keys show while it has focus.
+Its checklist boxes are the only clickable ones (K34, approval 9):
+tasks/checklist.js posts the item, its text and the new state to
+`data-checklist-url` (set_checklist_item). The alert region answers a
+conflict (409, `checklist_conflict`: this is the latest description) and is
+filled by the script when the request fails.
+K359.2: what is typed and not saved stays in this browser as a draft
+(js/drafts.js, data-draft). The field saves on leaving, so a draft never
+reopens in the editor by itself: [data-draft-notice] offers to continue or
+discard it (option B, the owner on request 361), and says when the saved
+description changed since the draft. Esc and Cancel discard the draft, with
+Undo there.
+{% endcomment %}
+{% load rich_text %}
+<section id="task-description-field" aria-labelledby="task-description-title" data-field data-checklist-url="{% url 'tasks:checklist' task.id %}">
+    <div class="mb-2 flex items-center justify-between gap-2">
+        <h3 id="task-description-title" class="text-[13px] font-semibold">Description</h3>
+        <button type="button" id="task-description-edit" data-edit aria-label="Edit description"{% if error %} hidden{% endif %} class="rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-text-2 hover:bg-surface-2 hover:text-text">Edit</button>
+    </div>
+    <div id="task-description-alert" role="alert" class="mb-2 flex items-start gap-2 rounded-[var(--radius-sm)] border border-err bg-err-soft px-2.5 py-2 text-[13px] text-err empty:hidden">{% if checklist_conflict %}<span aria-hidden="true">!</span><span><b>The description changed.</b> Someone else edited it, so your change was not saved. This is the latest version: check the item again.</span>{% endif %}</div>
+    <div data-draft-notice role="status" hidden class="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-2 text-[12.5px] text-text-2"></div>
+    <div data-read class="relative"{% if error %} hidden{% endif %}>
+        {% if task.description %}<div id="task-description-body" class="md quote-region rounded-[var(--radius)] bg-surface-2 px-3 py-2.5" data-quote-source data-quote-origin="In the description:" data-quote-region="blocks" tabindex="0" role="region" aria-label="Description text" aria-describedby="task-description-quote-keys">{% markdown_checklist task.description "task-description-check" mentions %}</div><p id="task-description-quote-keys" class="quote-keys"><kbd>↑</kbd><kbd>↓</kbd> pick a block · <kbd>Shift</kbd> extend · <kbd>Q</kbd> quote · <kbd>Esc</kbd> clear</p>{% else %}{% include "tasks/_description_placeholder.html" %}{% endif %}
+    </div>
+    {% comment %}K89.3: what tasks/inline_edit.js shows at once on Save, until the answer replaces it: the typed source as plain text (not Markdown), or the prompt when emptied. The note shows only when the save takes over 400 ms; the live region says "Saving…".{% endcomment %}
+    <template data-optimistic><div class="md whitespace-pre-wrap rounded-[var(--radius)] bg-surface-2 px-3 py-2.5 [overflow-wrap:anywhere]" data-optimistic-text></div>{% include "tasks/_description_placeholder.html" %}</template>
+    <p class="mt-1.5 text-xs text-text-3" data-saving-note aria-hidden="true" hidden>Saving…</p>
+    <form method="post" action="{% url 'tasks:edit' task.id %}" hx-post="{% url 'tasks:edit' task.id %}" hx-target="#task-description-field" hx-swap="outerHTML" hx-sync="this:drop" hx-request='{"timeout": 10000}' data-saving data-inline-edit="description" data-original="{{ task.description }}"{% if not error %} hidden{% endif %}>
+        {% csrf_token %}
+        <label for="task-description-input" class="sr-only">Description (Markdown)</label>
+        <textarea id="task-description-input" name="description" rows="6" aria-describedby="{% if error %}task-description-error {% endif %}task-description-draft-hint task-description-keys"{% if error %} aria-invalid="true"{% endif %} data-image-upload data-mention data-draft="description" data-draft-task="{{ task.id }}"
+                  class="w-full rounded-[var(--radius)] border border-accent aria-[invalid=true]:border-err bg-surface px-3 py-2.5 font-mono text-[13px] leading-[1.55] text-text focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none">
+{% if error %}{{ typed }}{% else %}{{ task.description }}{% endif %}</textarea>
+        {% if error %}<p id="task-description-error" class="mt-1.5 text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <button type="submit" data-saving-label class="rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-1.5 text-[13px] font-semibold text-accent-text hover:bg-accent-hover">Save</button>
+            <button type="button" data-cancel class="rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium text-text-2 hover:bg-surface-2 hover:text-text">Cancel</button>
+            <span id="task-description-keys" class="text-xs text-text-3">Markdown · <span data-send-keys>Ctrl+Enter</span> to save · Esc cancels and discards the draft</span>
+        </div>
+        <span id="task-description-draft-hint" data-draft-hint hidden class="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-3"></span>
+    </form>
+    <p id="task-description-input-upload-alert" role="alert" data-upload-alert class="mt-1.5 text-xs font-medium text-err empty:hidden"></p>
+</section>
+{% if status %}<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status }}</span>{% endif %}
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% endif %}

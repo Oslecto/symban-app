@@ -1,0 +1,61 @@
+{% comment %}
+The task timeline (#19, v6 .tl, styleguide "Timeline item"), from
+TimelineItems (domain/timeline.py) over list_activity, the use case behind
+the MCP list_activity tool. Newest last, the newest 200. Events are compact
+gray lines; comments, approval requests and their answers are bubbles, an
+agent's tinted with its color and tagged "Agent". A person or an agent
+shows through tasks/_avatar.html (K219.4: their image, else the initials).
+An integration (K134.2)
+stays neutral, with a square avatar and an "Integration" tag, on its event
+lines too: it must never read as a person or an agent. `oob` re-sends it out of
+band after an edit, move or assignment in the modal, so it stays current.
+Styles: app.css, "Task timeline". What people and agents wrote is Markdown,
+shown through the shared `markdown` filter (core/rich_text.py: parsed, then
+sanitized) in a .md block: a bubble's text (comment, question, answer), the
+question an answer quotes and an agent's own status message (K32.3), with each mention as a chip named by `mentions` (K115). What we
+generate stays plain: names, the event lines, "<agent> asked:", tags.
+An approval that chose options lists them, key and label, plain (K269.2).
+K392: each bubble is a quote source (tasks/quote.js): its origin line
+links to the entry, "In [Ana Lima's comment](/t/7/#entry-9):" (cite_as,
+domain/timeline.py); quoting it from the keyboard takes its .tl-choices and
+.tl-text. Event lines are not quoted.
+A status entry says whose connection it came through after its line, "·
+via Rita Moraes" (K240.2, item.via).
+An entry that recorded mentions (K115: a comment's, or those a description
+added) ends with a "Mentioned:" line of chips (item.mentioned).
+Every entry renders; tasks/compact.js (K163) shows the latest 5 and a
+"Show 5 earlier" button above them. K257.3: entries written since
+`fresh_from` (a field save in the modal) get .tl-new, a 900 ms wash.
+{% endcomment %}
+{% load rich_text %}
+<ol id="task-timeline"{% if oob %} hx-swap-oob="true"{% endif %} aria-labelledby="task-activity-title" class="m-0 list-none p-0">
+    {% for item in timeline %}
+        {% with author=item.entry.author %}
+        {% if item.bubble %}
+            <li class="tl-item{% if fresh_from and item.entry.created_at >= fresh_from %} tl-new{% endif %}" id="entry-{{ item.entry.id }}" data-kind="{{ item.entry.kind }}" data-look="bubble" data-quote-source data-quote-origin="In [{{ item.cite_as }}]({% url 'tasks:detail' task.id %}#entry-{{ item.entry.id }}):"{% if author.kind == "agent" %} style="--c: var(--agent-{{ author.color }})"{% endif %}>
+                {% if author.kind == "person" or author.kind == "agent" %}{% include "tasks/_avatar.html" with agent=author.is_agent initials=author.initials color=author.color image_id=author.image_id signal=None size="h-7 w-7 text-xs" %}{% else %}<span class="tl-avatar{% if author.kind == "integration" %} tl-avatar-integration{% endif %}" aria-hidden="true">{{ author.initials }}</span>{% endif %}
+                <div class="tl-bubble{% if author.kind == "agent" %} tl-bubble-agent{% endif %}{% if item.tag == "Superseded" %} tl-bubble-superseded{% endif %}">
+                    <p class="tl-meta">
+                        <b class="font-semibold text-text">{{ author.name }}</b>
+                        {% if author.kind == "agent" %}<span class="tl-tag tl-tag-agent">Agent</span>{% elif author.kind == "integration" %}<span class="tl-tag tl-tag-muted">Integration</span>{% endif %}
+                        {% if item.line %}<span>{{ item.line }}</span>{% endif %}
+                        {% if item.tag %}<span class="tl-tag {% if item.tag == "Waiting on you" %}tl-tag-wait{% else %}tl-tag-muted{% endif %}">{{ item.tag }}</span>{% endif %}
+                        <time datetime="{{ item.entry.created_at.isoformat }}" title="{{ item.entry.created_at|date:"M j, Y, H:i" }}">{{ item.when }}</time>
+                    </p>
+                    {% if item.quote %}<blockquote class="tl-quote"><p class="tl-quote-lead">{{ item.quote_lead }}</p><div class="md">{{ item.quote|markdown:mentions }}</div></blockquote>{% endif %}
+                    {% if item.choices %}<ul class="tl-choices" aria-label="Chosen">{% for key, label in item.choices %}<li><b class="choice-key">{{ key }}</b> {{ label }}</li>{% endfor %}</ul>{% endif %}
+                    {% if item.entry.text %}<div class="tl-text md">{{ item.entry.text|markdown:mentions }}</div>{% endif %}
+                    {% if item.mentioned %}<div class="tl-mentioned"><span>Mentioned:</span><div class="md">{{ item.mentioned|markdown:mentions }}</div></div>{% endif %}
+                </div>
+            </li>
+        {% else %}
+            <li class="tl-item tl-event{% if fresh_from and item.entry.created_at >= fresh_from %} tl-new{% endif %}" id="entry-{{ item.entry.id }}" data-kind="{{ item.entry.kind }}" data-look="event">
+                <span class="tl-pin" aria-hidden="true"><i></i></span>
+                <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">{{ item.line }}{% if item.via %} · {{ item.via }}{% endif %}{% if author.kind == "integration" %} <span class="tl-tag tl-tag-muted">Integration</span>{% endif %} · <time datetime="{{ item.entry.created_at.isoformat }}" title="{{ item.entry.created_at|date:"M j, Y, H:i" }}">{{ item.when }}</time>{% if item.message %}<div class="tl-message md">{{ item.message|markdown:mentions }}</div>{% endif %}{% if item.mentioned %}<div class="tl-mentioned"><span>Mentioned:</span><div class="md">{{ item.mentioned|markdown:mentions }}</div></div>{% endif %}</div>
+            </li>
+        {% endif %}
+        {% endwith %}
+    {% empty %}
+        <li class="text-[12.5px] text-text-3">No activity yet.</li>
+    {% endfor %}
+</ol>

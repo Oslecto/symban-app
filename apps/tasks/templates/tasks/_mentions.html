@@ -1,0 +1,20 @@
+{% comment %}
+The top bar's @ button (K115.5, option B of approval #202): how many
+mentions of the signed-in person came after they last opened it, on every
+board, and a "Mentions" panel with the newest 20 (list_my_mentions, the
+person's side of list_my_inbox). A <details data-menu> like the Waiting
+counter (core/static/js/menu.js: Esc, click outside). Opening it posts
+the newest id it shows (#mentions-seen) to mark_mentions_seen_for_person,
+which clears the count; the items keep their "New" until the next render.
+The board's poll (/live, K38) refreshes the button and the panel out of
+band (tasks/_mentions_parts.html), never this <details> or its <summary>,
+so focus on the button survives an update. K408.2: below 640px the summary
+is hidden and the avatar menu's Mentions item opens the panel; Esc then
+returns focus to the avatar (data-return-focus, core/static/js/menu.js).
+{% endcomment %}
+<details id="mentions" class="relative max-sm:absolute" data-menu data-return-focus="#account-menu > summary" hx-post="{% url 'tasks:mentions_seen' %}" hx-trigger="toggle[target.open]" hx-include="#mentions-seen" hx-swap="none">
+    <summary class="block cursor-pointer list-none rounded-full max-sm:hidden [&::-webkit-details-marker]:hidden">
+        {% include "tasks/_mentions_button.html" %}
+    </summary>
+    {% include "tasks/_mentions_list.html" %}
+</details>

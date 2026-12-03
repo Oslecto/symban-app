@@ -1,0 +1,11 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+# Worker service runs `manage.py qcluster` (django-q2). It does not serve HTTP,
+# so no healthcheck — leaving the field unset means Railway skips it. The web
+# service keeps using railway.toml with /healthz.
+startCommand = "/app/scripts/worker.sh"
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

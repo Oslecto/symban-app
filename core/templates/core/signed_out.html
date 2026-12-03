@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Signed out · Symban{% endblock %}
+
+{% block content %}
+    <div class="grid min-h-[60vh] place-items-center">
+        <section class="w-full max-w-sm rounded-[var(--radius-lg)] border border-border bg-surface p-6 text-center shadow-[var(--shadow)]" aria-labelledby="signed-out-title">
+            <div class="flex justify-center">{% include "core/includes/logo.html" %}</div>
+            <h1 id="signed-out-title" class="mt-5 text-lg font-semibold text-text"><span class="text-ok" aria-hidden="true">✓</span> You've signed out</h1>
+            <p class="mt-2 text-sm text-text-2">Your agents keep working on assigned tasks while you're away.</p>
+            <a href="{% url 'core:login' %}" class="mt-5 inline-block rounded-[var(--radius-sm)] px-2 py-1 text-sm font-semibold text-accent underline-offset-2 hover:underline">Sign in again</a>
+        </section>
+    </div>
+{% endblock %}

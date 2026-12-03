@@ -1,0 +1,73 @@
+{% comment %}
+K407.2, the Reports page's "By column" view (spec: K407 comment 22816 and
+its prototype): one board at a time, picked with a GET form among the
+boards of the scope; a sentence naming the slowest column; then each
+column in board order with the median bar and the dotted line to p90,
+median / p90 / mean / passages and what is in it now. The bottleneck is
+said with an icon, the word and the row's background, never colour alone.
+Below 1024px each column is a stack; from there, one table-like row.
+Params: columns (ColumnsView or None), boards (the report's boards), days.
+{% endcomment %}
+{% if columns %}
+{% with board=columns.board bn=columns.bottleneck %}
+<form method="get" class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+    <input type="hidden" name="days" value="{{ days }}">
+    <input type="hidden" name="view" value="columns">
+    <label for="report-board" class="text-[13px] font-medium text-text-2">Board</label>
+    <select id="report-board" name="board" class="min-h-11 max-w-[220px] rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 text-[13px] text-text sm:min-h-[34px]">
+        {% for one in boards %}<option value="{{ one.id }}"{% if one.id == board.id %} selected{% endif %}>{{ one.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong sm:min-h-[34px]">Show</button>
+    <a href="{{ columns.url }}" class="ml-auto inline-flex items-center gap-1.5 text-[12.5px] font-medium text-text-2 hover:text-text hover:underline">{% if board.private %}{% include "tasks/_lock.html" %}{% endif %}<span>Open {{ board.name }}</span></a>
+</form>
+
+<div class="flex items-start gap-2.5 border-b border-border px-4 py-3" data-verdict>
+    {% include "tasks/_hourglass.html" with size="mt-px h-5 w-5 text-accent" %}
+    <p class="text-[13.5px] text-text-2">{% if bn %}<strong class="font-semibold text-text">Slowest column: {{ bn.stage.column_name }}</strong>. Cards stay there {{ bn.median }} (median), and 1 in 10 stays more than {{ bn.p90 }}. {{ bn.stage.now.count }} card{{ bn.stage.now.count|pluralize:" is,s are" }} there now.{% else %}No bottleneck yet: no middle column has 5 passages in the last {{ days }} days.{% endif %}</p>
+</div>
+
+<div class="hidden gap-3 border-b border-border px-4 py-2 text-[11px] font-semibold uppercase tracking-[.06em] text-text-3 lg:grid lg:grid-cols-[minmax(150px,1.3fr)_minmax(160px,1.6fr)_64px_64px_64px_72px_minmax(190px,1.4fr)]" aria-hidden="true">
+    <span>Column</span><span>Median · p90</span><span class="text-right">Median</span><span class="text-right">p90</span><span class="text-right">Mean</span><span class="text-right">Passages</span><span>Now</span>
+</div>
+<ul aria-label="Columns of {{ board.name }}">
+    {% for row in columns.rows %}
+        {% with stage=row.stage now=row.stage.now %}
+        <li class="grid gap-1.5 border-t border-border px-4 py-2.5 first:border-t-0 lg:grid-cols-[minmax(150px,1.3fr)_minmax(160px,1.6fr)_64px_64px_64px_72px_minmax(190px,1.4fr)] lg:items-center lg:gap-3{% if row.bottleneck %} bg-accent-soft{% endif %}" data-column="{{ stage.column_id }}">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="text-[13.5px] font-medium {% if row.role == 'middle' %}text-text{% else %}text-text-2{% endif %}">{{ stage.column_name }}</span>
+                {% if row.bottleneck %}<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-accent px-2 py-px text-[11.5px] font-semibold text-accent-text">{% include "tasks/_hourglass.html" with size="h-3 w-3" %}Bottleneck</span>{% endif %}
+                {% if row.role == "first" %}<span class="text-[11.5px] text-text-3">Entry queue, not ranked</span>{% elif row.role == "last" %}<span class="text-[11.5px] text-text-3">Delivered, no time kept</span>{% elif not row.enough_data %}<span class="text-[11.5px] text-text-3">Not enough data</span>{% endif %}
+            </div>
+            <svg class="block h-3.5 w-full" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="0" x2="100" y1="13.5" y2="13.5" stroke="var(--border)" vector-effect="non-scaling-stroke"/>
+                {% if row.median_at is not None %}<rect x="0" y="3" width="{{ row.median_at }}" height="8" fill="{% if row.bottleneck %}var(--accent){% else %}var(--idle){% endif %}"/>{% endif %}
+                {% if row.p90_at is not None %}<line x1="{{ row.median_at }}" x2="{{ row.p90_at }}" y1="7" y2="7" stroke="{% if row.bottleneck %}var(--accent){% else %}var(--idle){% endif %}" stroke-width="2" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/><line x1="{{ row.p90_at }}" x2="{{ row.p90_at }}" y1="3" y2="11" stroke="{% if row.bottleneck %}var(--accent){% else %}var(--idle){% endif %}" stroke-width="2" vector-effect="non-scaling-stroke"/>{% endif %}
+            </svg>
+            <div class="{% if row.role == 'last' %}hidden{% else %}flex{% endif %} flex-wrap gap-x-3.5 gap-y-0.5 text-[12.5px] text-text-2 lg:contents">
+                <span class="lg:text-right"><span class="lg:sr-only">Median </span><b class="font-semibold text-text" data-stat="median">{{ row.median }}</b></span>
+                <span class="lg:text-right"><span class="lg:sr-only">p90 </span><span data-stat="p90">{{ row.p90 }}</span></span>
+                <span class="lg:text-right"><span class="lg:sr-only">Mean </span><span data-stat="mean">{{ row.mean }}</span></span>
+                <span class="lg:text-right"><span data-stat="passages">{% if stage.stats %}{{ stage.stats.passages }}{% else %}—{% endif %}</span><span class="lg:sr-only"> passages</span></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-text-2" data-now>
+                {% if now.count %}
+                    <span class="inline-flex items-center gap-1.5">{% include "tasks/_clock.html" with size="h-3.5 w-3.5" %}<span><b class="font-semibold text-text">{{ now.count }}</b> now{% if row.role != "last" %} · median age {{ row.now_median_age }}{% endif %}</span></span>
+                    {% if row.role != "last" and row.oldest_url %}<span>oldest <a href="{{ row.oldest_url }}" class="font-semibold text-text hover:underline">{{ now.oldest.key }}</a> {{ row.oldest_age }}</span>{% endif %}
+                    {% if now.over_p90 %}<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-wait-border bg-wait-soft px-2 py-px text-[11.5px] font-semibold text-wait">{% include "tasks/_clock.html" with size="h-3 w-3" %}Over p90</span>{% endif %}
+                {% else %}
+                    <span>None now</span>
+                {% endif %}
+            </div>
+        </li>
+        {% endwith %}
+    {% endfor %}
+</ul>
+<p class="flex flex-wrap gap-x-3.5 gap-y-1 border-t border-border px-4 py-2.5 text-[12px] text-text-3">
+    <span class="inline-flex items-center gap-1.5"><svg class="h-2 w-4" viewBox="0 0 16 8" aria-hidden="true"><rect width="16" height="8" rx="2" fill="var(--idle)"/></svg>Median time in the column</span>
+    <span class="inline-flex items-center gap-1.5"><svg class="h-2 w-4" viewBox="0 0 16 8" aria-hidden="true"><line x1="0" x2="16" y1="4" y2="4" stroke="var(--idle)" stroke-width="2" stroke-dasharray="2 2"/></svg>Up to p90 (9 in 10 passages)</span>
+    <span>Passages that left the column in the last {{ days }} days</span>
+</p>
+{% endwith %}
+{% else %}
+    <p class="px-4 py-6 text-center text-[13px] text-text-2">No boards yet.</p>
+{% endif %}

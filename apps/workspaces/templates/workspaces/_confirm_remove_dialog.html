@@ -1,0 +1,47 @@
+{% comment %}
+Remove confirmation (K141.1): who, and what happens. Same pattern as the
+agents page dialogs: native command="show-modal", no JS; Cancel comes
+first and has the initial focus, so a stray Enter does nothing; Esc
+closes it. Params: person (a Person), workspace, keys (the access keys
+the person created, K143: removing revokes their OAuth connections only,
+so the dialog says what keeps working; never a key's value or prefix).
+{% endcomment %}
+<dialog id="confirm-remove-{{ person.id }}" role="alertdialog" aria-modal="true"
+        aria-labelledby="confirm-remove-{{ person.id }}-title" aria-describedby="confirm-remove-{{ person.id }}-body confirm-remove-{{ person.id }}-tokens"
+        class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[var(--radius)] border border-border bg-surface p-5 text-text shadow-[var(--shadow-lg)] backdrop:bg-black/40">
+    <h2 id="confirm-remove-{{ person.id }}-title" class="text-sm font-semibold">Remove {{ person.display_name }}?</h2>
+    <p id="confirm-remove-{{ person.id }}-body" class="mt-2 text-[13px] text-text-2">
+        They lose access to {{ workspace.name }} and its boards now. Their tasks and comments stay.
+        AI apps they connected are disconnected.
+    </p>
+    <div id="confirm-remove-{{ person.id }}-tokens" class="mt-3 grid gap-2 rounded-[var(--radius)] border border-border bg-surface-2 px-3 py-2.5 text-[13px] text-text">
+        <p class="flex items-start gap-2 font-semibold">
+            <svg class="mt-px h-[18px] w-[18px] flex-none text-text-2" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg>
+            <span>{% if not keys %}Agent tokens they generated keep working{% elif keys|length == 1 %}This access key they created keeps working{% else %}These {{ keys|length }} access keys they created keep working{% endif %}</span>
+        </p>
+        {% if keys %}
+            <ul class="grid gap-1.5 pl-[26px]">
+                {% for key in keys %}
+                    <li>
+                        <p class="break-words font-medium">{{ key.label }}</p>
+                        <p class="text-xs tabular-nums text-text-2">{% if key.last_used_at %}Last used {{ key.last_used_at|timesince }} ago{% else %}Never used{% endif %}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="pl-[26px] text-[12.5px] text-text-2">Agent tokens they generated keep working too. Symban doesn't record who generated them.</p>
+            <p class="pl-[26px] text-[12.5px] text-text-2">Replace them if needed: <a href="{% url 'agents:connect' %}" class="rounded-[var(--radius-sm)] font-medium text-accent underline underline-offset-2">access keys in Connect AI</a>, <a href="{% url 'agents:list' %}" class="rounded-[var(--radius-sm)] font-medium text-accent underline underline-offset-2">agent tokens in Agents</a>.</p>
+        {% else %}
+            <p class="pl-[26px] text-[12.5px] text-text-2">Symban doesn't record who generated them.</p>
+            <p class="pl-[26px] text-[12.5px] text-text-2">Replace them if needed in <a href="{% url 'agents:list' %}" class="rounded-[var(--radius-sm)] font-medium text-accent underline underline-offset-2">Agents</a>.</p>
+        {% endif %}
+    </div>
+    <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <form method="dialog">
+            <button type="submit" autofocus class="min-h-[44px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong sm:min-h-0">Cancel</button>
+        </form>
+        <form method="post" action="{% url 'workspaces:remove' person.id %}">
+            {% csrf_token %}
+            <button type="submit" class="min-h-[44px] rounded-[var(--radius-sm)] border border-err bg-err px-3 py-[7px] text-[13px] font-medium text-err-text sm:min-h-0">Remove {{ person.display_name }}</button>
+        </form>
+    </div>
+</dialog>

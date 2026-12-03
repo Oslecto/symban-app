@@ -1,0 +1,11 @@
+{% extends "core/errors/static.html" %}
+
+{% block title %}Something went wrong{% endblock %}
+{% block code %}Error 500{% endblock %}
+{% block heading %}Something went wrong on our side{% endblock %}
+{% block message %}It's not something you did. Try again in a minute.{% endblock %}
+
+{% block actions %}
+    <button type="button" class="button" onclick="location.reload()">Try again</button>
+    <a href="/boards/" class="link">Go to your boards</a>
+{% endblock %}

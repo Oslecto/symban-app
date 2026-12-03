@@ -1,0 +1,11 @@
+{
+  "eventId": "a4cb511e-d513-4fa5-baee-b815d718dfd1",
+  "eventType": "FORM_RESPONSE",
+  "data": {
+    "formName": "Bug report",
+    "fields": [
+      {"key": "question_what", "label": "What went wrong?", "type": "TEXTAREA", "value": "Export to CSV is empty"},
+      {"key": "question_email", "label": "Your email", "type": "INPUT_EMAIL", "value": "ana@example.com"}
+    ]
+  }
+}

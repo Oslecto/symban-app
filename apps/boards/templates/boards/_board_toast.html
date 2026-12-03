@@ -1,0 +1,15 @@
+{% comment %}
+The toast a board page shows once after an archive or a restore (K157.5): "Archived <name>." with
+Undo, which restores it (POST, no JS), or "Restored <name>.". With Undo it stays until dismissed,
+so there is time to reach it; without, it goes like the other toasts (js/toast.js). Param: board_toast.
+{% endcomment %}<div class="toast toast-board" role="status"{% if not board_toast.undo_board_id %} data-toast{% endif %}>
+    <span class="toast-mark" aria-hidden="true">✓</span>
+    <span>{{ board_toast.text }}</span>
+    {% if board_toast.undo_board_id %}
+        <form method="post" action="{% url 'boards:unarchive' board_toast.undo_board_id %}" class="contents">
+            {% csrf_token %}
+            <button type="submit" class="toast-action">Undo</button>
+        </form>
+        <button type="button" class="toast-close" aria-label="Dismiss" data-toast-close>×</button>
+    {% endif %}
+</div>

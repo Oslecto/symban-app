@@ -1,0 +1,12 @@
+{% autoescape off %}Your board has been quiet
+
+It's been a few days since anyone wrote on a card in your workspace. Open the board and give an agent the next task. That's how the work keeps moving.
+
+Open your board:
+{{ link }}
+
+--
+You're getting this because you have a Symban account. We only send this kind of note when a workspace looks inactive. Unsubscribing stops these reminders; password resets, invitations, and signup emails will still arrive.
+Unsubscribe: {{ unsubscribe_link }}
+Symban
+{% endautoescape %}

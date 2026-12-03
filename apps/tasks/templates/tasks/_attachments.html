@@ -1,0 +1,67 @@
+{% comment %}
+The modal rail's Attachments block (K85.3): the task's files, oldest first,
+each with its size, who attached it and when, and a ⋯ menu (Download, Copy
+link, Remove). Through the same use cases as the MCP tools
+(list_attachments, add_attachment, remove_attachment). "+ Attach file"
+opens the file picker; tasks/attachments.js uploads each file on its own
+(one row "Uploading…" each, in #attachment-uploads, outside this block so a
+swap never drops them) and also takes files dropped anywhere on the modal.
+Without JS the form posts the chosen files and the page comes back. The htmx
+answer is this block again (422 with `error`) plus the timeline out of band.
+Without a storage (production without the ATTACHMENTS_S3_* variables) the
+button is replaced by a note. Remove asks first (hx-confirm).
+An image shows a 32 px thumbnail (the file itself, lazy; decorative, the
+name is next to it), any other file a paperclip in the same square (K91.2).
+Each row carries its Markdown (data-markdown) for the paste/drop script.
+Any file opens its preview from its name or its thumbnail (K308.2): the
+preview page without JS, the viewer over the card with tasks/viewer.js
+(data-preview-link); Download stays in the ⋯ menu. The thumbnail repeats
+the name's link out of the Tab order and the accessibility tree: the name
+is the one link a keyboard or screen reader meets. A .md (data-open-beside,
+K360.1) opens next to the card instead (tasks/beside.js).
+{% endcomment %}
+<section id="attachments" aria-labelledby="attachments-title" class="space-y-2" data-attachments data-max-bytes="{{ max_bytes }}">
+    <h3 id="attachments-title" class="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">Attachments ({{ attachments|length }})</h3>
+    {% if attachments %}
+        <ul class="space-y-1.5">
+            {% for attachment in attachments %}
+                <li class="flex items-start gap-2 rounded-[10px] border border-border bg-surface py-1.5 pl-2 pr-1 text-[12.5px]" data-attachment="{{ attachment.id }}" data-markdown="{{ attachment.markdown }}">
+                    <a href="{{ attachment.path }}/preview" data-preview-link="{{ attachment.id }}"{% if attachment.is_markdown %} data-open-beside{% endif %} tabindex="-1" aria-hidden="true" class="block flex-none rounded-[6px]">{% if attachment.is_image %}<img src="{{ attachment.path }}" alt="" loading="lazy" width="32" height="32" class="h-8 w-8 flex-none rounded-[6px] border border-border bg-surface-2 object-cover">{% else %}<span class="grid h-8 w-8 flex-none place-items-center rounded-[6px] border border-border bg-surface-2 text-text-2" data-attachment-icon aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5 5a4.2 4.2 0 0 0 6 6l4.2-4.2"/></svg></span>{% endif %}</a>
+                    <span class="min-w-0 flex-1 leading-tight">
+                        <a href="{{ attachment.path }}/preview" data-preview-link="{{ attachment.id }}"{% if attachment.is_markdown %} data-open-beside{% endif %} class="block truncate rounded-sm font-medium text-text hover:underline" title="{{ attachment.filename }}">{{ attachment.filename }}</a>
+                        <span class="block text-[11px] text-text-2">{{ attachment.size|filesizeformat }} · {{ attachment.uploaded_by.name }} · <time datetime="{{ attachment.created_at|date:'c' }}">{{ attachment.created_at|date:"M j, H:i" }}</time></span>
+                    </span>
+                    <details class="relative flex-none" data-menu data-live-key="attachment-menu-{{ attachment.id }}">
+                        <summary aria-label="Actions for {{ attachment.filename }}" class="grid h-[24px] w-[24px] cursor-pointer list-none place-items-center rounded-full text-base leading-none text-text-2 hover:bg-surface-2 hover:text-text [&::-webkit-details-marker]:hidden">⋯</summary>
+                        <div class="absolute right-0 z-10 mt-1 w-40 rounded-[var(--radius-sm)] border border-border bg-surface p-1 text-[12.5px] shadow-[var(--shadow-lg)]">
+                            <a href="{{ attachment.path }}" download class="block rounded-sm px-2 py-1.5 text-text hover:bg-surface-2">Download</a>
+                            <button type="button" data-copy-link="{{ attachment.path }}" class="block w-full rounded-sm px-2 py-1.5 text-left text-text hover:bg-surface-2">Copy link</button>
+                            <form method="post" action="{% url 'tasks:remove_attachment' task.id attachment.id %}" hx-post="{% url 'tasks:remove_attachment' task.id attachment.id %}" hx-target="#attachments" hx-swap="outerHTML" hx-confirm="Remove {{ attachment.filename }}?">
+                                {% csrf_token %}
+                                <button type="submit" class="block w-full rounded-sm px-2 py-1.5 text-left text-err hover:bg-err-soft">Remove</button>
+                            </form>
+                        </div>
+                    </details>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-[12.5px] text-text-3">No files yet.</p>
+    {% endif %}
+    {% if enabled %}
+        <form method="post" enctype="multipart/form-data" action="{% url 'tasks:attachments' task.id %}" class="space-y-1.5" data-attach-form>
+            {% csrf_token %}
+            <label class="inline-flex cursor-pointer items-center rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text hover:border-border-strong">
+                + Attach file
+                <input type="file" name="file" multiple class="sr-only" data-attach-input aria-describedby="attachments-hint">
+            </label>
+            <button type="submit" class="ml-1 rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text hover:border-border-strong" data-attach-submit>Upload</button>
+            <p id="attachments-hint" class="text-[11px] text-text-3">Up to 10 MB each, or drop files on this task.</p>
+        </form>
+    {% else %}
+        <p class="text-[12.5px] text-text-3">Attachments are not configured.</p>
+    {% endif %}
+    {% if error %}<p class="whitespace-pre-line text-xs font-medium text-err" role="alert" data-attachment-error>{{ error }}</p>{% endif %}
+</section>
+{% if status_text %}<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status_text }}</span>{% endif %}
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% endif %}

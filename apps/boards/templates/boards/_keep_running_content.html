@@ -1,0 +1,21 @@
+{% comment %}
+K148.3/K196: what "Keep it running" says, shared by its page (keep_running.html)
+and its modal over the board (_keep_running_dialog.html). The request comes from
+keep_it_running.execute, the same text the MCP guide's last step names,
+plus the board's own instruction (K438; `instruction`, its current version or None)
+and the person's own (K438.2; `mine`, likewise). Copy:
+agents/copy.js, which reads "Copied" out in the status region below.
+K202 (Design version B): one sentence and one button. The message is written
+for the AI, so it waits under "See message" for whoever wants to read it.
+{% endcomment %}<p class="text-sm text-text-2">Paste this message in your AI app. It will check {{ board.name }} for you.</p>
+<div class="space-y-3">
+    <button type="button" data-copy="keep-running-request" class="min-h-11 w-full rounded-[var(--radius-sm)] border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-accent-text hover:bg-accent-hover">Copy message</button>
+    <span id="keep-running-request-copy-status" class="sr-only" role="status" aria-live="polite"></span>
+    <details>
+        <summary class="w-max cursor-pointer py-1 text-[13px] font-medium text-text-2 hover:text-text">See message</summary>
+        <textarea id="keep-running-request" readonly aria-label="Message for your AI" rows="10" class="mt-2 w-full resize-y rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-2 font-[family-name:var(--mono)] text-xs leading-relaxed text-text">{{ request_text }}</textarea>
+    </details>
+    {% comment %}K438: which layers the message has; the board's instruction is edited in its settings.{% endcomment %}
+    <p class="text-[13px] text-text-2">Default message{% if instruction and instruction.content %} + this board's instruction (version {{ instruction.version }}){% endif %}{% if mine and mine.content %} + yours (version {{ mine.version }}){% endif %}. {% if instruction and instruction.content %}<a href="{% url 'playbooks:keep_running' board.pk %}" class="font-medium text-accent underline-offset-2 hover:underline">Edit the board's instruction</a>{% else %}<a href="{% url 'playbooks:keep_running' board.pk %}" class="font-medium text-accent underline-offset-2 hover:underline">Add an instruction for this board</a>{% endif %} · <a href="{% url 'playbooks:my_keep_running' board.pk %}" class="font-medium text-accent underline-offset-2 hover:underline">{% if mine and mine.content %}Edit yours{% else %}Add your own{% endif %}</a></p>
+    <p class="text-center"><a href="{% url 'agents:connect' %}" class="rounded-[var(--radius-sm)] text-[13px] font-medium text-accent underline-offset-2 hover:underline">No AI connected yet?</a></p>
+</div>

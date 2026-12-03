@@ -1,0 +1,30 @@
+{% load static %}
+{% comment %}
+K219.3: the signed-in person's own photo, only while this deployment can
+store one. "Upload photo" is the file picker; with JS the chosen file is
+sent at once (accounts/photo.js), without it the Save photo button sends it.
+Each form posts for request.user only: no user id anywhere.
+{% endcomment %}
+{% if person_photo.enabled %}
+<section id="account-photo" aria-labelledby="account-photo-heading" class="mb-4 rounded-[var(--radius-lg)] border border-border bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+    <h2 id="account-photo-heading" class="text-base font-semibold tracking-[-0.01em] text-text">Profile photo</h2>
+    <p id="account-photo-hint" class="mb-3 text-[13.5px] text-text-2">PNG, JPEG or WebP, up to 2 MB. Cropped to a square. Everyone in your workspace sees it.</p>
+    <div class="flex flex-wrap items-center gap-2">
+        <form method="post" enctype="multipart/form-data" action="{% url 'accounts:photo' %}" class="flex flex-wrap items-center gap-2" data-photo-form>
+            {% csrf_token %}
+            <label class="inline-flex min-h-[34px] cursor-pointer items-center rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 text-[13px] font-semibold text-text hover:border-text-3 photo-picker">Upload photo
+                <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required class="sr-only" data-photo-input aria-describedby="account-photo-hint{% if photo_error %} account-photo-error{% endif %}"{% if photo_error %} aria-invalid="true"{% endif %}>
+            </label>
+            <button type="submit" class="min-h-[34px] rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text" data-photo-submit>Save photo</button>
+        </form>
+        {% if person_photo.image_id %}
+        <form method="post" action="{% url 'accounts:remove_photo' %}">
+            {% csrf_token %}
+            <button type="submit" class="min-h-[34px] rounded-[var(--radius-sm)] px-3 text-[13px] font-semibold text-text-2 hover:text-err">Remove photo</button>
+        </form>
+        {% endif %}
+    </div>
+    {% if photo_error %}<p id="account-photo-error" role="alert" class="mt-2 text-[12.5px] font-medium text-err">{{ photo_error }}</p>{% endif %}
+</section>
+<script src="{% static 'accounts/photo.js' %}" defer></script>
+{% endif %}

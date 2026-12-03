@@ -1,0 +1,106 @@
+{% load rich_text %}
+{% comment %}
+"Connect an AI app" assistant (K121.3, K121 prototype B v3): a modal
+<dialog id="connect-wizard"> in three steps. Opened by any button with
+command="show-modal" commandfor="connect-wizard" (native, no JS needed).
+1. Which app do you use? Claude, ChatGPT, Grok, another app (OAuth sign-in,
+   disabled while OAuth is off) or a script (an access key).
+2. The Symban address to copy and the steps of that app, from
+   apps/agents/domain/connect_apps.py (the one place they live), or the
+   access key form, which posts to the existing issue_workspace_token route:
+   the key then shows once on the page, as any key issued there.
+3. Sign in and click Approve; Done reloads Connect AI. No live check (K123).
+agents/connect_wizard.js turns it into steps and sets data-ready. Without
+JS the dialog shows every app's steps and the key form at once, a static
+page: [data-js-only] parts are hidden until data-ready, [data-static-only]
+parts after it (app.css, "Connect an AI app").
+{% endcomment %}<dialog id="connect-wizard" class="connect-wizard" aria-labelledby="cw-title">
+    <div class="cw-head">
+        <div class="min-w-0 flex-1 space-y-2">
+            <h2 id="cw-title" class="text-[15px] font-bold text-text" data-title="Connect an AI app" data-script-title="Create an access key">Connect an AI app</h2>
+            <div class="cw-progress" data-js-only role="img" aria-label="Step 1 of 3"><span></span><span></span><span></span></div>
+        </div>
+        <form method="dialog"><button type="submit" class="cw-close" aria-label="Close">×</button></form>
+    </div>
+    <div class="cw-body">
+        <section data-cw-step="1" data-js-only class="space-y-5">
+            <fieldset class="space-y-3">
+                <legend class="mb-3 text-sm font-semibold text-text">Which app do you use?</legend>
+                {% if not oauth_mcp_url %}<p class="cw-note">Signing in from an AI app is turned off on this server. Use an access key instead, or ask whoever runs Symban to turn it on.</p>{% endif %}
+                {% for app in connect_apps %}
+                    <label class="cw-choice"><input type="radio" name="cw-app" id="cw-app-{{ app.key }}" value="{{ app.key }}"{% if not oauth_mcp_url %} disabled{% elif forloop.first %} checked{% endif %}><span><strong class="font-semibold text-text">{{ app.name }}</strong> <span class="block text-xs text-text-2">{{ app.summary }}</span></span></label>
+                {% endfor %}
+                <label class="cw-choice"><input type="radio" name="cw-app" id="cw-app-script" value="script"{% if not oauth_mcp_url %} checked{% endif %}><span><strong class="font-semibold text-text">A script or tool without sign-in</strong> <span class="block text-xs text-text-2">Uses an access key. For technical setups.</span></span></label>
+            </fieldset>
+            <div class="cw-actions"><button type="button" data-cw-next class="cw-btn cw-btn-primary">Continue</button></div>
+        </section>
+
+        <section data-cw-step="2" class="space-y-5">
+            {% if oauth_mcp_url %}
+                <h3 class="text-sm font-semibold text-text" data-js-only>Add Symban to <span data-cw-target>your app</span></h3>
+                <div>
+                    <label for="cw-address" class="mb-1 block text-xs font-semibold text-text-2">Your Symban address</label>
+                    <div class="cw-copy-row">
+                        <input id="cw-address" readonly value="{{ oauth_mcp_url }}" class="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-1.5 font-[family-name:var(--mono)] text-xs text-text">
+                        <button type="button" data-copy="cw-address" class="cw-btn cw-btn-primary">Copy</button>
+                    </div>
+                    <span id="cw-address-copy-status" class="sr-only" role="status" aria-live="polite"></span>
+                </div>
+                {% for app in connect_apps %}
+                    <div data-cw-app="{{ app.key }}" data-target="{{ app.target }}" class="space-y-3">
+                        <h3 class="text-sm font-semibold text-text" data-static-only>Add Symban to {{ app.target }}</h3>
+                        {% if app.places|length > 1 %}
+                            <fieldset data-js-only>
+                                <legend class="mb-1 text-xs font-semibold text-text-2">Where do you use {{ app.name }}?</legend>
+                                <div class="cw-seg">
+                                    {% for place in app.places %}
+                                        <label><input type="radio" name="cw-{{ app.key }}-place" id="cw-place-{{ place.key }}" value="{{ place.key }}"{% if forloop.first %} checked{% endif %}><span>{{ place.label }}</span></label>
+                                    {% endfor %}
+                                </div>
+                            </fieldset>
+                        {% endif %}
+                        {% for place in app.places %}
+                            <div data-cw-place="{{ place.key }}" data-name="{{ place.name }}" class="space-y-2">
+                                <p class="text-xs font-semibold text-text-2">In {{ place.name }}</p>
+                                <div class="md cw-steps">{{ place.steps|markdown }}</div>
+                                {% if place.note %}<p class="cw-note">{{ place.note }}</p>{% endif %}
+                                <p class="text-xs text-text-2">If {{ place.name }} asks for a key instead of a sign-in page, <a href="#cw-key-form" data-cw-to-script class="font-medium text-accent underline underline-offset-2">create an access key</a>.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                <div class="cw-actions" data-js-only>
+                    <button type="button" data-cw-back class="cw-btn">Back</button>
+                    <button type="button" data-cw-next class="cw-btn cw-btn-primary">I've added it</button>
+                </div>
+            {% endif %}
+
+            <form id="cw-key-form" data-cw-script method="post" action="{% url 'agents:issue_workspace_token' %}" class="space-y-3" novalidate>
+                {% csrf_token %}
+                <h3 class="text-sm font-semibold text-text" data-static-only>Create an access key</h3>
+                <h3 class="text-sm font-semibold text-text" data-js-only>Name the key</h3>
+                <p class="text-xs text-text-2">For scripts and apps that can't sign in to Symban. A key opens the whole workspace, so treat it like a password and create one per app.</p>
+                <div>
+                    <label for="cw-key-label" class="mb-1 block text-xs font-semibold text-text-2">Key name (optional)</label>
+                    <input id="cw-key-label" name="label" maxlength="40" autocomplete="off" placeholder="e.g. Build server" class="w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-1.5 text-[13px] text-text">
+                </div>
+                <div class="cw-actions">
+                    <button type="button" data-cw-back data-js-only class="cw-btn">Back</button>
+                    <button type="submit" class="cw-btn cw-btn-primary">Create key</button>
+                </div>
+            </form>
+        </section>
+
+        {% if oauth_mcp_url %}
+            <section data-cw-step="3" class="space-y-3">
+                <h3 class="text-sm font-semibold text-text">Approve the connection</h3>
+                <p class="text-[13px] text-text-2"><span data-cw-who>Your app</span> opens a Symban page. Sign in and click <strong class="font-semibold text-text">Approve</strong>.</p>
+                <p class="text-[13px] text-text-2">Then click Done to see it in your connected apps.</p>
+                <div class="cw-actions">
+                    <button type="button" data-cw-back data-js-only class="cw-btn">Back</button>
+                    <a href="{% url 'agents:connect' %}" class="cw-btn cw-btn-primary">Done</a>
+                </div>
+            </section>
+        {% endif %}
+    </div>
+</dialog>

@@ -1,0 +1,15 @@
+{% extends "core/errors/page.html" %}
+
+{% comment %}
+K400.2: /reports/ for someone who does not report (K410: who left the
+workspace mid-request). The message is the
+domain error's fixed text (ReportsNotAllowed), never an id.
+{% endcomment %}
+{% block title %}Not allowed · Symban{% endblock %}
+{% block code %}Error 403{% endblock %}
+{% block heading %}You can't see Reports{% endblock %}
+{% block message %}{{ message }}{% endblock %}
+
+{% block actions %}
+    <a href="{% url 'core:my_boards' %}" class="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-sm)] bg-accent px-4 py-2 text-sm font-semibold text-accent-text hover:bg-accent-hover">Go to your boards</a>
+{% endblock %}

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Blocks direct `git push` to the main branch. All changes go through a
+# feature branch + PR.
+#
+# Why: `main` is the only thing production observes (Railway + CI). A direct
+# push skips CI and skips review (even solo: re-reading the diff in a PR
+# catches bugs that `git diff` in the terminal does not).
+#
+# Emergency override: `git push --no-verify`.
+#
+# Supports two invocation modes:
+#   - via the pre-commit framework: reads PRE_COMMIT_REMOTE_BRANCH (env var)
+#   - via raw git hook:              reads refs from stdin
+
+set -euo pipefail
+
+PROTECTED_REF="refs/heads/main"
+
+block() {
+    cat >&2 <<MSG
+
+❌ Direct push to 'main' is blocked by the local pre-push hook.
+
+   Correct flow:
+     git checkout -b feat/something
+     git commit ...
+     git push -u origin feat/something
+     gh pr create --fill
+     # after an approved review and a green local full suite (CLAUDE.md, "Workflow"):
+     gh pr merge --squash --delete-branch
+
+   Emergency override (use with judgement):
+     git push --no-verify
+
+MSG
+    exit 1
+}
+
+# pre-commit framework mode: env var set before the call.
+if [[ -n "${PRE_COMMIT_REMOTE_BRANCH:-}" ]]; then
+    [[ "$PRE_COMMIT_REMOTE_BRANCH" == "$PROTECTED_REF" ]] && block
+    exit 0
+fi
+
+# Raw git hook mode: refs come on stdin.
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [[ "$remote_ref" == "$PROTECTED_REF" ]] && block
+done
+
+exit 0

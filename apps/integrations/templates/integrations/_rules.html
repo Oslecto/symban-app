@@ -1,0 +1,71 @@
+{% comment %}
+The Rules tab (K134.5): the column new tasks go to (K153, as on an email
+integration's Rules tab), what each action value of a delivery does (Sentry
+and GitHub Issues send one), where `close` moves the task, and what a
+delivery does when its group's task is already done. Saved through
+update_integration. Generic JSON (K326.4) has an Event field, the payload
+path its rules match, and a row to add a rule; "Move to column" moves the
+group's task forward. Presets without actions (forms) only have the last
+choice.
+Params: integration, rules [(value, chosen)], actions [(value, label)],
+moves [(value, column name)], columns, event_field, rules_error.
+{% endcomment %}<form method="post" action="{% url 'integrations:rules' integration.id %}">
+    {% csrf_token %}
+    {% if rules_error %}<div class="integration-section pb-0"><p id="rules-error" role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">{{ rules_error }}</p></div>{% endif %}
+    <div class="integration-section">
+        <div class="max-w-sm">
+            <label for="rules-column" class="mb-1 block text-xs font-semibold text-text-2">New tasks go to</label>
+            <select id="rules-column" name="column_id" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                {% for column in columns %}<option value="{{ column.id }}"{% if column.id == integration.column_id %} selected{% endif %}>{{ column.name }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="integration-section">
+        <h2 class="text-sm font-semibold text-text">When a delivery arrives</h2>
+        {% if event_field %}
+            <div class="max-w-sm">
+                <label for="rules-action-path" class="mb-1 block text-xs font-semibold text-text-2">Event field</label>
+                <input id="rules-action-path" name="action_path" value="{{ integration.action_path }}" placeholder="event" aria-describedby="rules-action-path-help" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] font-mono text-[13px] text-text">
+                <p id="rules-action-path-help" class="mt-1 text-xs text-text-2">The payload path whose value the rules match, like <code class="font-mono">event</code>. Empty: every delivery creates a task.</p>
+            </div>
+        {% endif %}
+        {% if rules or event_field %}
+            <div class="integration-rules">
+                {% for event, chosen in rules %}
+                    <label for="rule-{{ forloop.counter }}" class="text-[13px] text-text"><code class="font-mono">{{ event }}</code></label>
+                    <select id="rule-{{ forloop.counter }}" name="rule:{{ event }}" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                        {% include "integrations/_rule_options.html" %}
+                    </select>
+                {% endfor %}
+                {% if event_field %}
+                    <input name="new_rule_value" aria-label="New rule: event value" placeholder="New event value" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] font-mono text-[13px] text-text">
+                    <select name="new_rule_action" aria-label="New rule: action" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                        <option value="">Choose an action</option>
+                        {% include "integrations/_rule_options.html" with chosen="" %}
+                    </select>
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if rules %}
+            <p class="text-xs text-text-2">A value with no rule is ignored. "Comment", "Move" and "Reopen" act on the task of the delivery's group (Mapping, Group by). "Move to column" only moves it forward, and creates it there when the group has none.</p>
+            <div class="max-w-sm">
+                <label for="rules-close-column" class="mb-1 block text-xs font-semibold text-text-2">The closing column</label>
+                <select id="rules-close-column" name="close_column_id" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                    <option value="">The board's last column</option>
+                    {% for column in columns %}{% if column.id != integration.column_id %}<option value="{{ column.id }}"{% if column.id == integration.close_column_id %} selected{% endif %}>{{ column.name }}</option>{% endif %}{% endfor %}
+                </select>
+            </div>
+        {% elif not integration.action_path %}
+            <p class="text-[13px] text-text-2">Every delivery creates a task in {{ integration.column.name }}, or comments on the open task of its group when Group by is set (Mapping).</p>
+        {% endif %}
+    </div>
+    <fieldset class="integration-section">
+        <legend class="float-left mb-1 w-full text-sm font-semibold text-text">When the grouped task is already done</legend>
+        <label class="cw-choice"><input type="radio" name="on_grouped_done" value="reopen"{% if integration.on_grouped_done == "reopen" %} checked{% endif %}><span><span class="block font-semibold text-text">Reopen it in {{ integration.column.name }} and add a comment</span><span class="block text-xs text-text-2">Keeps one task per group, with its whole history.</span></span></label>
+        <label class="cw-choice"><input type="radio" name="on_grouped_done" value="new"{% if integration.on_grouped_done == "new" %} checked{% endif %}><span><span class="block font-semibold text-text">Create a new task</span><span class="block text-xs text-text-2">The done task stays as it was; the group points to the new one.</span></span></label>
+        <p class="text-xs text-text-2">An archived task always gets a new task.</p>
+    </fieldset>
+    <div class="integration-section items-end">
+        <button type="submit" class="ai-btn ai-btn-primary">Save rules</button>
+    </div>
+</form>

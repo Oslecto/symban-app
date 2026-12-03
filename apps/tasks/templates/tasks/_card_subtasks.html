@@ -1,0 +1,33 @@
+{% comment %}
+A parent card's subtasks (K54, proposal B): "X/N done · K waiting" and the
+bar, a disclosure (tasks/subtasks.js keeps it open across live updates)
+with at most five subtasks, waiting first, then the nearest to done, then
+done, past five a summary and "Show all N" (the task modal), and, once
+every subtask is done, "Move to <last column>" through move_task, at the top
+of that column as the playbook asks.
+{% endcomment %}{% with progress=task.progress listed=task.subtask_list %}
+<div class="mt-2">
+    <button type="button" class="group flex w-full items-center gap-2 rounded-[var(--radius-sm)] py-0.5 text-left text-xs text-text-2" aria-expanded="false" aria-controls="subtasks-{{ task.id }}" data-subtasks-toggle="{{ task.id }}" data-live-key="subtasks-{{ task.id }}">
+        {% include "tasks/_subtask_icon.html" with icon="chev" %}
+        <span class="sr-only">{{ task.progress_text }} Show subtasks.</span>
+        <span class="flex min-w-0 flex-1 items-center gap-2" aria-hidden="true">
+            <span class="whitespace-nowrap font-semibold text-text">{{ progress.done }}/{{ progress.total }} <span class="font-medium text-text-2">done</span></span>
+            {% if progress.waiting %}<span class="whitespace-nowrap font-semibold text-wait">· {{ progress.waiting }} waiting</span>{% endif %}
+            {% include "tasks/_progress_bar.html" with bar=task.progress_bar %}
+        </span>
+    </button>
+    <div id="subtasks-{{ task.id }}" data-subtasks="{{ task.id }}" hidden>
+        <ul class="mt-1.5 border-t border-border">
+            {% for subtask in listed.rows %}{% include "tasks/_subtask_row.html" %}{% endfor %}
+            {% if listed.show_all %}
+                <li class="flex flex-wrap items-center gap-2 py-1.5 text-xs">
+                    {% if listed.done_hidden %}{% include "tasks/_subtask_icon.html" with icon="done" %}{% endif %}
+                    <span class="flex-1 text-text-2">{{ listed.summary }}</span>
+                    <a href="{% url 'tasks:detail' task.id %}" hx-get="{% url 'tasks:detail' task.id %}" hx-target="#task-modal-slot" aria-label="{{ task.show_all_label }}" data-live-key="show-all-{{ task.id }}" class="rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 py-1 font-semibold text-text hover:bg-surface-2">Show all {{ listed.total }}</a>
+                </li>
+            {% endif %}
+        </ul>
+    </div>
+    {% if task.all_subtasks_done %}{% include "tasks/_move_to_done.html" %}{% endif %}
+</div>
+{% endwith %}

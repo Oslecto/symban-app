@@ -1,0 +1,124 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      # K90.1: static/vendor holds byte-for-byte third-party copies pinned
+      # by sha256 (core/test_vendored_assets.py); a "fix" would break them.
+      - id: trailing-whitespace
+        exclude: ^core/static/vendor/
+      - id: end-of-file-fixer
+        exclude: ^core/static/vendor/
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-merge-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # Pin matches the ruff version `uv run` resolves (uv.lock). A mismatch
+    # makes the hook and CI's `ruff format --check` disagree on edge cases.
+    rev: v0.16.10
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        # Known false positives (test fixtures, CI dummy secrets, etc.) are
+        # audited in the baseline. To regenerate:
+        #   uvx detect-secrets@1.5.0 scan > .secrets.baseline
+        # To audit/approve new hits:
+        #   uvx detect-secrets@1.5.0 audit .secrets.baseline
+        args: ['--baseline', '.secrets.baseline']
+        exclude: ^(uv\.lock|\.secrets\.baseline)$
+
+  - repo: local
+    hooks:
+      - id: import-linter
+        name: import-linter (architecture layers)
+        entry: uv run lint-imports
+        language: system
+        pass_filenames: false
+        files: \.(py|cfg|ini|toml)$
+
+      - id: mypy
+        name: mypy
+        entry: uv run mypy apps core config
+        language: system
+        pass_filenames: false
+        files: \.py$
+
+      # K260: these gates sit in apps/tasks and apps/mcp, so a Dev who runs
+      # only the tests of the app it touched never sees a new use case
+      # missing from them. Each failure says what to register and where.
+      - id: use-case-registry-gates
+        name: use case registered in the cross-app gates (live signals, MCP parity, tool budget)
+        entry: >-
+          uv run pytest -n 0 -q --no-header -p no:cacheprovider
+          apps/tasks/usecases/test_live_signals.py::TestLiveSignals::test_every_write_use_case_is_covered_here
+          apps/mcp/test_parity.py
+          apps/mcp/test_tool_budget.py
+        language: system
+        pass_filenames: false
+        files: ^apps/[^/]+/usecases/[^/]+\.py$
+
+      - id: django-template-comments
+        name: Block multi-line {# #} Django template comments
+        entry: uv run python scripts/check_django_template_comments.py
+        language: system
+        files: ^(apps|core)/.*templates/.*\.html$
+        pass_filenames: true
+
+      # K192: "²".isdigit() is True and int("²") raises, so isdigit() + int()
+      # turned a crafted id into a 500. The message points to core.ids.
+      - id: no-unicode-digit-checks
+        name: Block .isdigit() (Unicode digits); use core.ids.parse_positive_id
+        entry: uv run python scripts/check_isdigit.py
+        language: system
+        files: ^(apps|core)/.*\.py$
+        pass_filenames: true
+
+      # K441: K437's invite regex was quadratic (2.7 s on 20k characters,
+      # any signed-in user). Flags overlapping, nested and rescanning
+      # repeats; a safe one says why with `# redos: allow <reason>`. Test
+      # code is skipped: its patterns never see a user's input.
+      - id: no-redos-regex
+        name: Block regexes that backtrack for seconds (ReDoS)
+        entry: uv run python scripts/check_redos.py
+        language: system
+        files: ^(apps|core)/.*\.py$
+        exclude: (^|/)(test_[^/]*|conftest|factories|_[^/]*_helpers)\.py$
+        pass_filenames: true
+
+      # K372: a static script's top-level names are globals, and one with the
+      # same name in a later script silently replaces it (K360.1: labels.js's
+      # `focusables` overrode modal.js's). Each script is one strict IIFE.
+      - id: no-global-static-js
+        name: Block static scripts that declare globals; wrap them in a strict IIFE
+        entry: uv run python scripts/check_static_js.py
+        language: system
+        files: ^(apps/[^/]+|core)/static/.*\.js$
+        exclude: \.test\.js$
+        pass_filenames: true
+
+      # K447: the repository goes public, so an author must not be git's
+      # made-up user@host.local nor a domain the machine lists in its local
+      # git config (`author-check.refuse`, never in the repo). Strict since
+      # K449: the repo's git config sets the Oslecto noreply address.
+      - id: no-personal-author-email
+        name: Refuse a personal commit author email
+        entry: uv run python scripts/check_author.py --strict
+        language: system
+        pass_filenames: false
+        always_run: true
+        verbose: true
+
+      - id: block-push-to-main
+        name: Block direct push to main
+        entry: .githooks/pre-push
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        always_run: true
+        verbose: true

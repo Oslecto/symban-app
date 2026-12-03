@@ -1,0 +1,7 @@
+{% comment %}K255: every header's brand, the logo link with "beta" under it. "beta" is the link's sibling, not inside it: the link's aria-label would hide it from screen readers, and the mark is not clickable. `href`: where the link goes (K183: the site or the app's home). `kind`: "logo" (mark and name), "square" (the board, which hides it below 640px, K408.2) or "text" (base.html: the name alone). Styles: .brand in app.css.{% endcomment %}
+<div class="brand brand-{{ kind }}">
+    {% if kind == "text" %}<a href="{{ href }}" class="font-semibold tracking-tight">Symban</a>
+    {% elif kind == "square" %}<a href="{{ href }}" class="rounded-[var(--radius-sm)] [&>span]:text-[15px]" aria-label="Symban home">{% include "core/includes/logo.html" %}</a>
+    {% else %}<a href="{{ href }}" class="rounded-[var(--radius-sm)]" aria-label="Symban home">{% include "core/includes/logo.html" %}</a>{% endif %}
+    <span class="brand-beta">beta</span>
+</div>

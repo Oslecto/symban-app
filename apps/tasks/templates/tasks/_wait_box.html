@@ -1,0 +1,100 @@
+{% comment %}
+'Waiting on you' (v6 .waitbox): the task's open approval request, from a
+WaitingRequest. A task has at most one (K1.2), so this shows once, and its
+buttons always answer that one. Amber tokens are only for human action
+(STYLEGUIDE). `compact` is the card's version: the question as a clamped
+plain-text preview (`markdown_plain`: block HTML would not fit a clamp), the
+action button (htmx swaps the card) and Details (opens the task modal); the
+modal shows it whole, rendered as Markdown (K32.3), with who asked and an
+optional reply. The agent name and action label are ours to show: plain.
+K269.2 (option A, approval 264): a request with options keeps one button on
+the card, the action label approving the recommended option (A), or
+"Choose…" opening the modal when several may be chosen; the modal offers
+them as radios or checkboxes (A checked, tagged "Recommended"), a note and
+"Reply instead". The labels are the agent's text: plain. tasks/choices.js
+keeps the send button's label ("Send B", "Send 2 choices") in step.
+K359.3: the reply typed and not sent stays in this browser as a draft
+(js/drafts.js, data-draft="answer:<request id>"); [data-wait-request] tells
+the script which request is open, so drafts of an older one are dropped.
+K392.2 (the owner on request 435): in the modal the question is a quote
+source (tasks/quote.js) under its request's entry (`waiting_item`, the
+timeline item that asked it; absent when older than the timeline read, then
+not quotable), and one Tab stop for picking blocks. Its quotes go into the
+reply note (#answer-text), not the comment box.
+K362 (option A, approval 371): in the modal, Cmd+Enter (Mac) / Ctrl+Enter
+presses the main button with the note, as a click does (js/send_keys.js).
+K413 (Design D1/D3, approval 506): a request the agent asked of one
+person. For them: amber as before, with an "Asked you" chip. For anyone
+else: gray (amber is only for who must act), "Waiting on Ana" with her
+chip; the card offers Details only, and the modal keeps the answer behind
+"Answer for Ana" (anyone who opens the board may still answer). A person
+who no longer could answer (`lost_to`) leaves a request for anyone, with
+a note naming them.
+{% endcomment %}
+{% load rich_text approvals %}
+{% with other=waiting|asks_someone_else:user.id %}
+<section aria-label="{% if other %}Waiting on {{ waiting.to.display_name }}{% else %}Waiting on you{% endif %}" class="mt-2 rounded-[var(--radius-sm)] border border-dashed {% if other %}border-border-strong bg-surface-2{% else %}border-wait-border bg-surface{% endif %} text-text-2 {% if compact %}p-2 text-xs{% else %}p-3 text-[13px]{% endif %}" data-waitbox data-wait-request="{{ waiting.id }}"{% if other %} data-wait-other{% endif %}>
+    {% if other %}
+    <p class="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-text-2"><span class="status-dot" style="--st: var(--idle)" aria-hidden="true"></span>Waiting on {{ waiting.to.display_name|first_name }} <span class="inline-flex items-center gap-1 normal-case tracking-normal font-medium" data-wait-to>{% include "tasks/_avatar.html" with initials=waiting.to.initials color=waiting.to.color size="h-4 w-4 text-[8px]" %}{{ waiting.to.display_name }}</span>{% if not compact %} · {{ waiting.agent_name }}{% endif %}</p>
+    {% else %}
+    <p class="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-wait"><span class="status-dot" style="--st: var(--wait)" aria-hidden="true"></span>Waiting on you{% if waiting|asks:user.id %} <span class="inline-flex items-center gap-1 normal-case tracking-normal font-medium" data-wait-to>{% include "tasks/_avatar.html" with initials=waiting.to.initials color=waiting.to.color size="h-4 w-4 text-[8px]" %}Asked you</span>{% endif %}{% if not compact %} · {{ waiting.agent_name }}{% endif %}</p>
+    {% endif %}
+    {% if compact %}
+        <p class="m-0 line-clamp-4 [overflow-wrap:anywhere]" data-wait-question>{{ waiting.question|markdown_plain }}</p>
+        {% if waiting.options %}<p class="mt-1 text-text-3">{{ waiting.options|length }} options · {% if waiting.multiple %}pick in Details{% else %}A recommended{% endif %}</p>{% endif %}
+    {% elif waiting_item %}
+        <div id="task-wait-question" class="quote-region relative rounded-[var(--radius-sm)]" data-quote-source data-quote-origin="In [{{ waiting_item.cite_as }}]({% url 'tasks:detail' task.id %}#entry-{{ waiting_item.entry.id }}):" data-quote-target="#answer-text" data-quote-region="blocks" tabindex="0" role="region" aria-label="Request text" aria-describedby="task-wait-quote-keys"><div class="md">{{ waiting.question|markdown }}</div><p id="task-wait-quote-keys" class="quote-keys"><kbd>↑</kbd><kbd>↓</kbd> pick a block · <kbd>Shift</kbd> extend · <kbd>Q</kbd> quote into your reply · <kbd>Esc</kbd> clear</p></div>
+    {% else %}
+        <div class="md">{{ waiting.question|markdown }}</div>
+    {% endif %}
+    {% if waiting.lost_to %}<p class="mt-1.5 text-text-3" data-wait-lost>Asked {{ waiting.lost_to }}, who no longer opens this board. Anyone can answer now.</p>{% endif %}
+    {% if compact and other %}
+        <div class="mt-2 flex gap-1.5">
+            <a href="{% url 'tasks:detail' task.id %}" hx-get="{% url 'tasks:detail' task.id %}" hx-target="#task-modal-slot" data-live-key="details-{{ task.id }}" class="rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text hover:border-border-strong">Details</a>
+        </div>
+    {% elif compact %}
+        {% comment %}Details sits beside the form, not in it: htmx would hand it the form's hx-swap and hx-disabled-elt (K59).{% endcomment %}
+        <div class="mt-2 flex gap-1.5">
+            {% if waiting.multiple %}
+            <a href="{% url 'tasks:detail' task.id %}" hx-get="{% url 'tasks:detail' task.id %}" hx-target="#task-modal-slot" data-live-key="choose-{{ task.id }}" class="rounded-[var(--radius-sm)] border border-wait bg-wait px-2.5 py-1 text-xs font-semibold text-wait-text">Choose…</a>
+            {% else %}
+            <form method="post" action="{% url 'tasks:answer' waiting.id %}" hx-post="{% url 'tasks:answer' waiting.id %}" hx-target="closest article" hx-swap="outerHTML" hx-sync="this:drop" hx-request='{"timeout": 10000}' data-send="Approving…" data-send-approve>
+                {% csrf_token %}
+                {% if waiting.options %}<input type="hidden" name="choices" value="A">{% endif %}
+                <button type="submit" name="action" value="approve" data-live-key="approve-{{ waiting.id }}" data-send-button class="rounded-[var(--radius-sm)] border border-wait bg-wait px-2.5 py-1 text-xs font-semibold text-wait-text">{{ waiting.action_label }}</button>
+            </form>
+            <a href="{% url 'tasks:detail' task.id %}" hx-get="{% url 'tasks:detail' task.id %}" hx-target="#task-modal-slot" data-live-key="details-{{ task.id }}" class="rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text hover:border-border-strong">Details</a>
+            {% endif %}
+        </div>
+    {% else %}
+        {% if other %}
+        {% comment %}K413: one click more for someone else; the form inside is the same.{% endcomment %}
+        <details class="mt-3" data-answer-for>
+            <summary class="inline-block cursor-pointer list-none rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-text hover:border-border-strong [&::-webkit-details-marker]:hidden">Answer for {{ waiting.to.display_name|first_name }}</summary>
+            <p class="mt-1.5 text-xs text-text-3">{{ waiting.to.display_name|first_name }} was notified. Answering here records you as who answered.</p>
+        {% endif %}
+        {% comment %}K164: answers in place (htmx into the modal's wait slot) with the sending state of tasks/sending.js; without JS, a plain post.{% endcomment %}
+        <form method="post" action="{% url 'tasks:answer' waiting.id %}" hx-post="{% url 'tasks:answer' waiting.id %}" hx-target="#task-wait-slot" hx-swap="innerHTML" hx-sync="this:drop" hx-request='{"timeout": 10000}' data-send="Sending…" data-send-modal-answer data-send-shortcut class="mt-3 space-y-1.5">
+            {% csrf_token %}
+            {% if waiting.options %}
+                <input type="hidden" name="choose" value="1">
+                <fieldset class="choices" data-choices{% if waiting.multiple %} data-multiple{% endif %}>
+                    <legend class="mb-1.5 text-xs font-medium text-text-2">Choose one{% if waiting.multiple %} or more{% endif %}</legend>
+                    {% for option in waiting.options %}
+                        <label class="choice"><input type="{% if waiting.multiple %}checkbox{% else %}radio{% endif %}" name="choices" value="{{ option.key }}"{% if forloop.first %} checked{% endif %}><span class="choice-label"><b class="choice-key">{{ option.key }}</b> {{ option.label }}{% if forloop.first %} <span class="choice-rec">Recommended</span>{% endif %}</span></label>
+                    {% endfor %}
+                </fieldset>
+            {% endif %}
+            <label for="answer-text" class="block text-xs font-medium text-text-2">{% if waiting.options %}Note{% else %}Your reply{% endif %} (optional)</label>
+            <textarea id="answer-text" name="text" rows="2" data-draft="answer:{{ waiting.id }}" data-draft-task="{{ task.id }}" aria-describedby="answer-keys answer-draft-hint" class="block w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-1.5 text-[13px] text-text"></textarea>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+                <button type="submit" name="action" value="approve" data-live-key="modal-approve-{{ waiting.id }}" data-send-shortcut-button data-send-verb="{% if waiting.options %}Sending…{% else %}Approving…{% endif %}"{% if waiting.options %} data-choice-send{% endif %} class="rounded-[var(--radius-sm)] border border-wait bg-wait px-3 py-1.5 text-[13px] font-semibold text-wait-text disabled:cursor-not-allowed disabled:opacity-50">{% if not waiting.options %}{{ waiting.action_label }}{% elif waiting.multiple %}Send 1 choice{% else %}Send A{% endif %}</button>
+                <button type="submit" name="action" value="reply" data-live-key="modal-reply-{{ waiting.id }}" data-send-verb="Sending…" class="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-text hover:border-border-strong">Reply{% if waiting.options %} instead{% endif %}</button>
+                <span id="answer-keys" class="self-center text-xs text-text-3" data-answer-keys><span data-send-keys>Ctrl+Enter</span> to {% if waiting.options %}send your choice{% else %}approve{% endif %}</span>
+            </div>
+            <span id="answer-draft-hint" data-draft-hint hidden class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-3"></span>
+        </form>
+        {% if other %}</details>{% endif %}
+    {% endif %}
+</section>
+{% endwith %}

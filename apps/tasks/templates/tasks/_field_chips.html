@@ -1,0 +1,15 @@
+{% comment %}
+The board card's field chips (K257.4), drawn from TaskCard.chips
+(apps/tasks/domain/field_chips.py decides what shows, in what tone). A
+plain chip is hidden from screen readers: the card's title link says the
+same ("Fields: Deadline due tomorrow, Nov 21; ..."). A chip with a url
+(K270) is a link above the card's stretched title link, so a click on it
+opens the url in a new tab and a click anywhere else opens the card; it
+is not draggable, so dragging from it moves the card (.chip-link in
+core/static/css/app.css). A select is a label pill
+(core/static/css/app.css .label); the rest are .field-chip, amber when a
+date is due within 2 days and red once it is past. tasks/motion.js pops a
+chip whose data-field-chip-value changed on a live update; a link
+chip's value carries its url, so a new link with the same label pops too.
+{% endcomment %}
+<p class="field-chips" data-field-chips>{% for chip in task.chips %}{% if chip.kind == "select" %}<span data-field-chip="{{ chip.key }}" data-field-chip-value="{{ chip.text }}" class="label" style="--c: var(--label-{{ chip.color }})" aria-hidden="true"><span>{{ chip.text }}</span></span>{% else %}{% if chip.url %}<a href="{{ chip.url }}" target="_blank" rel="noopener noreferrer" draggable="false" {% else %}<span {% endif %}data-field-chip="{{ chip.key }}" data-field-chip-value="{{ chip.tone }}:{{ chip.text }}{% if chip.url %} {{ chip.url }}{% endif %}" class="field-chip{% if chip.tone %} field-chip-{{ chip.tone }}{% endif %}{% if chip.url %} chip-link" aria-label="{{ chip.spoken }}, opens in a new tab"{% else %}" aria-hidden="true"{% endif %}>{% if chip.kind == "date" %}<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 7h11M5.5 2v3M10.5 2v3"/></svg>{% elif chip.kind == "pr" %}<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="12.5" r="1.5"/><path d="M4.5 5v6M11.5 11V7a2 2 0 0 0-2-2H7.5"/></svg>{% elif chip.kind == "link" %}<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/></svg>{% endif %}<span>{{ chip.text }}</span>{% if chip.url %}<span class="chip-ext" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5H3.5v9h9V10M9 3h4v4M13 3 7.5 8.5"/></svg></span></a>{% else %}</span>{% endif %}{% endif %}{% endfor %}</p>

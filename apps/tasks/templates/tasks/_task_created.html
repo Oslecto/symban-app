@@ -1,0 +1,4 @@
+{% comment %}htmx response to '+ Add task': the fresh form in place, the card at the end of its column and the new count.{% endcomment %}
+{% include "tasks/_add_task_form.html" %}
+<div hx-swap-oob="beforeend:#cards-{{ column_id }}"><li>{% include "tasks/_card.html" %}</li></div>
+{% include "tasks/_column_count.html" with oob=True %}

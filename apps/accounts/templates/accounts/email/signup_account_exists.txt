@@ -1,0 +1,16 @@
+{% autoescape off %}You already have a Symban account
+
+Someone asked to create a Symban account for {{ email }}, but this address already has one.
+Sign in here:
+
+{{ sign_in_link }}
+
+Forgot your password? Set a new one here:
+
+{{ reset_link }}
+
+Didn't ask for this? Ignore this email: nothing changes on your account.
+
+--
+Symban
+{% endautoescape %}

@@ -1,0 +1,2 @@
+{% comment %}K409.2: one step of a board settings breadcrumb: a link and its separator, or, without href, the current page. Params: label, href.{% endcomment %}{% if href %}<a href="{{ href }}" class="truncate hover:text-text hover:underline">{{ label }}</a>
+<span aria-hidden="true" class="text-text-3">›</span>{% else %}<span aria-current="page" class="truncate font-semibold text-text">{{ label }}</span>{% endif %}

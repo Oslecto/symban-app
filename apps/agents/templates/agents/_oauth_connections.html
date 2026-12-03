@@ -1,0 +1,39 @@
+{% comment %}
+Connected apps (K107; K121.2 status first): the MCP clients a person signed
+in to with their Symban account and approved, or an empty state that offers
+the assistant. Disconnecting one ends its tokens at once, behind a
+confirmation. With OAuth off (no PUBLIC_BASE_URL) the note says only access
+keys work. #connect-app opens K121.3's <dialog id="connect-wizard">.
+{% endcomment %}<section aria-labelledby="apps-title" class="flex flex-col items-start gap-3 rounded-[var(--radius)] border border-border bg-surface p-4 shadow-[var(--shadow)]">
+    {% if oauth_connections %}
+        <div class="flex flex-wrap items-center justify-between gap-2 self-stretch">
+            <h2 id="apps-title" class="text-[15px] font-semibold text-text">Connected apps</h2>
+            <button type="button" id="connect-app" command="show-modal" commandfor="connect-wizard" class="ai-btn-primary">Connect an app</button>
+        </div>
+    {% else %}
+        <span class="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-px text-[11.5px] font-medium text-text-2"><span class="ai-dot ai-dot-off" aria-hidden="true"></span>Not connected</span>
+        <h2 id="apps-title" class="text-[15px] font-semibold text-text">Nothing connected yet</h2>
+    {% endif %}
+    {% if not oauth_mcp_url %}
+        <p class="ai-note">Signing in from an AI app is turned off on this server. Use an access key instead, or ask whoever runs Symban to turn it on.</p>
+    {% elif not oauth_connections %}
+        <p class="max-w-[52ch] text-xs text-text-2">It takes about a minute: pick your app, paste one address and approve. We guide you step by step.</p>
+    {% endif %}
+    {% if oauth_connections %}
+        <ul class="divide-y divide-border self-stretch" aria-label="Connected apps">
+            {% for connection, host in oauth_connections %}
+                <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <div class="min-w-0">
+                        <p class="flex min-w-0 items-center gap-2 text-[13.5px] text-text"><span class="ai-dot" aria-hidden="true"></span><strong class="truncate font-semibold">{{ connection.label }}</strong> <span class="shrink-0 text-xs font-semibold text-ok">Connected</span></p>
+                        <p class="text-xs text-text-2">Approved by {% if connection.created_by %}{{ connection.created_by.get_full_name|default:connection.created_by.email|default:connection.created_by.get_username }}{% else %}a removed person{% endif %} on {{ connection.created_at|date:"M j, Y" }} · {% if connection.last_used_at %}used {{ connection.last_used_at|timesince }} ago{% else %}never used{% endif %}{% if host %} · <span class="break-words">{{ host }}</span>{% endif %}</p>
+                    </div>
+                    <button type="button" command="show-modal" commandfor="confirm-ws-disconnect-{{ connection.id }}" aria-label="Disconnect {{ connection.label }}" class="ai-btn ai-btn-danger">Disconnect</button>
+                    {% url 'agents:revoke_oauth_connection' connection.id as disconnect_url %}
+                    {% include "agents/_confirm_workspace_token_dialog.html" with token=connection kind="disconnect" action=disconnect_url title_verb="Disconnect" title_subject=connection.label confirm="Disconnect" body="It stops working right away. To use it again, connect it again. Other apps keep working." %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <button type="button" id="connect-app" command="show-modal" commandfor="connect-wizard" class="ai-btn-primary">Connect an AI app</button>
+    {% endif %}
+</section>

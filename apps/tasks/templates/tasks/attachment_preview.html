@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ preview.attachment.filename }} · Symban{% endblock %}
+{% comment %}
+K308.1: the preview as a page of its own, what an attachment link opens
+without JS (and "Open in new tab" from the viewer, K308.2). "Back to card"
+is the task's deep link: the board with the card open.
+Params: preview (FilePreview), nav (AttachmentNav).
+{% endcomment %}
+{% block content %}
+<div class="mx-auto max-w-[1040px] space-y-3">
+    <a href="{% url 'tasks:detail' preview.attachment.task_id %}" class="inline-flex min-h-11 items-center text-[13px] text-text-2 hover:text-text sm:min-h-0"><span aria-hidden="true">←&nbsp;</span>Back to card</a>
+    <div class="flex min-h-[60vh] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface">
+        {% include "tasks/_attachment_preview.html" %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}{% if new_email %}Email updated{% else %}This link can't be used{% endif %} · Symban{% endblock %}
+
+{% block body_class %}min-h-screen bg-bg text-text{% endblock %}
+
+{% block body %}
+<div class="grid min-h-screen place-items-center px-4 py-6">
+    <main class="w-full max-w-[400px] rounded-[var(--radius-lg)] border border-border bg-surface px-[18px] py-7 shadow-[var(--shadow)] sm:px-7" aria-labelledby="email-confirm-title">
+        <div class="mb-5">{% include "core/includes/logo.html" %}</div>
+        {% if new_email %}
+            <div class="mb-3.5 grid h-10 w-10 place-items-center rounded-full bg-ok-soft text-xl font-bold text-ok" aria-hidden="true">✓</div>
+            <h1 id="email-confirm-title" tabindex="-1" class="text-xl font-semibold tracking-[-0.02em] text-text">Email updated</h1>
+            <p class="mt-1.5 text-sm text-text-2">Your email was updated to <b class="break-all font-semibold text-text">{{ new_email }}</b>. You can now sign in with this address.</p>
+        {% else %}
+            <div class="mb-3.5 grid h-10 w-10 place-items-center rounded-full bg-err-soft text-xl font-bold text-err" aria-hidden="true">!</div>
+            <h1 id="email-confirm-title" tabindex="-1" class="text-xl font-semibold tracking-[-0.02em] text-text">This link can't be used</h1>
+            <p class="mt-1.5 text-sm text-text-2">It has expired, was already used, or the change was cancelled. Your email hasn't changed. Request a new confirmation from Account settings.</p>
+        {% endif %}
+        <a href="{% url 'accounts:account' %}" class="mt-5 block w-full rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-2.5 text-center text-sm font-semibold text-accent-text hover:border-accent-hover hover:bg-accent-hover">Go to Account settings</a>
+    </main>
+</div>
+{% endblock %}

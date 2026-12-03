@@ -1,0 +1,53 @@
+{% comment %}
+The Mapping tab (K134.5): the templates that turn a delivery into a task,
+the agent new tasks go to, and an example delivery with the task it would
+make. The form posts to save (update_integration); every edit also asks
+for the preview (htmx, preview_integration, which changes nothing), and
+the Preview button does the same without JS. The example is never stored.
+Params: integration, values, agents, preview, preview_error, mapping_error.
+{% endcomment %}<form method="post" action="{% url 'integrations:mapping' integration.id %}" class="integration-section"
+      hx-post="{% url 'integrations:preview' integration.id %}" hx-trigger="input delay:300ms" hx-target="#integration-preview" hx-swap="innerHTML" hx-sync="this:replace">
+    {% csrf_token %}
+    {% if mapping_error %}<p id="mapping-error" role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">{{ mapping_error }}</p>{% endif %}
+    <div class="integration-split">
+        <div class="flex min-w-0 flex-col gap-3">
+            <div>
+                <label for="mapping-title" class="mb-1 block text-xs font-semibold text-text-2">Title</label>
+                <input id="mapping-title" name="title_template" value="{{ values.title_template }}" class="ai-input w-full" spellcheck="false">
+            </div>
+            <div>
+                <label for="mapping-description" class="mb-1 block text-xs font-semibold text-text-2">Description</label>
+                <textarea id="mapping-description" name="description_template" rows="3" class="ai-input w-full" spellcheck="false">{{ values.description_template }}</textarea>
+            </div>
+            <div>
+                <label for="mapping-group" class="mb-1 block text-xs font-semibold text-text-2">Group by <span class="font-normal">(optional)</span></label>
+                <input id="mapping-group" name="group_by_template" value="{{ values.group_by_template }}" class="ai-input w-full" spellcheck="false" placeholder="Empty: every delivery is a new task" aria-describedby="mapping-group-hint">
+                <p id="mapping-group-hint" class="mt-1 text-xs text-text-2">Same value as an open task: a comment on it instead of a new task.</p>
+            </div>
+            <div>
+                <label for="mapping-assignee" class="mb-1 block text-xs font-semibold text-text-2">Assign to <span class="font-normal">(optional)</span></label>
+                <select id="mapping-assignee" name="assignee_agent_id" aria-describedby="mapping-assignee-hint" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                    <option value="">Nobody</option>
+                    {% for agent in agents %}<option value="{{ agent.id }}"{% if agent.id == values.assignee_agent_id %} selected{% endif %}>{{ agent.name }}</option>{% endfor %}
+                </select>
+                <p id="mapping-assignee-hint" class="mt-1 text-xs text-text-2">An agent assigned here gets its usual webhook.</p>
+            </div>
+            <p class="text-xs text-text-2">Write field paths in braces, like <code class="font-mono">{data.issue.title}</code>. Lists use numbers: <code class="font-mono">{answers.0.text}</code>. <code class="font-mono">{@answers}</code> lists a form's answers. No code runs.</p>
+        </div>
+        <div class="flex min-w-0 flex-col gap-3">
+            <div>
+                <label for="mapping-sample" class="mb-1 block text-xs font-semibold text-text-2">Example delivery</label>
+                <textarea id="mapping-sample" name="sample" rows="12" class="ai-input integration-sample w-full" spellcheck="false" aria-describedby="mapping-sample-hint">{{ values.sample }}</textarea>
+                <p id="mapping-sample-hint" class="mt-1 text-xs text-text-2">Paste a real one to check the mapping. Only used for the preview: never stored.</p>
+            </div>
+            <div>
+                <p class="mb-1 text-xs font-semibold text-text-2">Preview</p>
+                <div id="integration-preview" class="integration-preview" aria-live="polite">{% include "integrations/_preview.html" %}</div>
+            </div>
+        </div>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+        <button type="submit" formaction="{% url 'integrations:preview' integration.id %}" class="ai-btn" data-no-js-only>Preview</button>
+        <button type="submit" class="ai-btn ai-btn-primary">Save mapping</button>
+    </div>
+</form>

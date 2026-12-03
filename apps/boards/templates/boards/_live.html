@@ -1,0 +1,8 @@
+{% comment %}The open board's poll (/live, K38) when something changed: the board's content, and out of band the top bar's Waiting counter and @ button (K115.5), the Filter menu and its strip (K158.3, K160), the agents chip (K180) and, while it has news, the setup banner (K320).{% endcomment %}
+{% include "boards/_board_content.html" with poll=True %}
+{% include "tasks/_waiting_parts.html" %}
+{% include "tasks/_mentions_parts.html" %}
+{% include "boards/_label_filter_bar.html" with oob=True %}
+{% include "boards/_label_filter.html" with oob=True %}
+{% include "boards/_agents_chip.html" with oob=True %}
+{% include "boards/_setup_banner.html" with oob=True %}

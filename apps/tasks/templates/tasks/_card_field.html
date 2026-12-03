@@ -1,0 +1,58 @@
+{% comment %}
+One field of the open card (K257.3), from a CardField (list_card_fields).
+K268 (the owner's option B): every field opens in read mode, its value as
+CardField.shown says (a link as its chip reads, "PR #339", opening in a new
+tab; a date as "Nov 28, 2026"; "Empty" when empty), and an Edit button
+opens its editor, with Save and Cancel (tasks/card_field.js: Esc cancels and
+focus goes back to Edit; Enter saves, Ctrl/Cmd+Enter in a long text, where
+Enter is a new line). The editor is an input by type (a number is a text
+input with a decimal keypad, so a typo reaches the domain and is not sent as
+empty), a select with "Empty", a textarea for a long text. Save posts to
+tasks:field (update_task, as the MCP tool). `novalidate`: the domain checks
+the value and the error comes back inline, the editor still open, with what
+was `typed`. A save that went through answers the field in read mode with
+"Saved" (or "Cleared") next to its name, which tasks/card_field.js fades out;
+`status` still goes to the modal's live region and the timeline (its entries
+from this save marked new, `fresh_from`) out of band. The visible note is
+aria-hidden: the live region already says it. The form is data-saving
+(tasks/modal.js: "Saving…" while it is out). The `hidden` elements carry no
+display class, which would override the attribute.
+{% endcomment %}
+{% with key=field.spec.key type=field.spec.type value=field.value name=field.spec.name %}
+<div id="card-field-{{ key }}" data-card-field class="space-y-1">
+    <div class="flex min-h-7 items-center justify-between gap-2">
+        <label for="card-field-{{ key }}-input" class="min-w-0 {% if type == "long_text" %}text-[13px] font-semibold text-text{% else %}text-xs font-medium text-text-2{% endif %}">{{ name }}</label>
+        <span class="flex shrink-0 items-center gap-2">
+            {% if status %}<span class="text-xs font-medium text-ok" data-field-saved>{% if value %}Saved{% else %}Cleared{% endif %}</span>{% endif %}
+            <button type="button" id="card-field-{{ key }}-edit" data-field-edit aria-label="Edit {{ name }}"{% if error %} hidden{% endif %} class="min-h-7 rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-text-2 hover:bg-surface-2 hover:text-text">Edit</button>
+        </span>
+    </div>
+    <div data-field-read{% if error %} hidden{% endif %} class="min-w-0 text-[12.5px] text-text [overflow-wrap:anywhere]">
+        {% if not value %}<span class="text-text-3">Empty</span>{% elif type == "url" %}<a href="{{ value }}" target="_blank" rel="noopener noreferrer" title="{{ value }}" class="font-medium text-accent underline underline-offset-2 hover:no-underline">{{ field.shown }} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>{% elif type == "long_text" %}<p class="whitespace-pre-wrap text-[13px] leading-[1.55]">{{ value }}</p>{% else %}{{ field.shown }}{% endif %}
+    </div>
+    <form method="post" action="{% url 'tasks:field' task.id %}" hx-post="{% url 'tasks:field' task.id %}" hx-target="#card-field-{{ key }}" hx-swap="outerHTML" hx-sync="this:drop" hx-request='{"timeout": 10000}' novalidate data-saving data-send-shortcut data-field-form data-original="{{ value }}" class="space-y-1.5"{% if not error %} hidden{% endif %}>
+        {% csrf_token %}
+        <input type="hidden" name="key" value="{{ key }}">
+        {% if type == "select" %}
+            <select id="card-field-{{ key }}-input" name="value"{% if error %} aria-invalid="true" aria-describedby="card-field-{{ key }}-error"{% endif %} class="w-full min-w-0 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2 py-1.5 text-[12.5px] text-text aria-[invalid=true]:border-err">
+                <option value=""{% if not value %} selected{% endif %}>Empty</option>
+                {% for option in field.spec.options %}<option value="{{ option }}"{% if option == value %} selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+            </select>
+        {% elif type == "long_text" %}
+            <textarea id="card-field-{{ key }}-input" name="value" rows="4" placeholder="Empty"{% if error %} aria-invalid="true" aria-describedby="card-field-{{ key }}-error"{% endif %} class="w-full rounded-[var(--radius)] border border-border-strong bg-surface px-3 py-2.5 text-[13px] leading-[1.55] text-text placeholder:text-text-2 aria-[invalid=true]:border-err">
+{% if error %}{{ typed }}{% else %}{{ value }}{% endif %}</textarea>
+        {% else %}
+            <input id="card-field-{{ key }}-input" name="value" type="{% if type == "url" %}url{% elif type == "date" %}date{% else %}text{% endif %}"{% if type == "number" %} inputmode="decimal"{% endif %} value="{% if error %}{{ typed }}{% else %}{{ value }}{% endif %}"{% if error %} aria-invalid="true" aria-describedby="card-field-{{ key }}-error"{% endif %} placeholder="{% if type == "url" %}https://…{% else %}Empty{% endif %}" autocomplete="off" class="w-full min-w-0 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2 py-1.5 text-[12.5px] text-text placeholder:text-text-2 aria-[invalid=true]:border-err">
+        {% endif %}
+        {% if error %}<p id="card-field-{{ key }}-error" class="text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="submit" class="min-h-8 rounded-[var(--radius-sm)] bg-accent px-3 py-1 text-xs font-semibold text-accent-text hover:bg-accent-hover">Save</button>
+            <button type="button" data-field-cancel class="min-h-8 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-1 text-xs font-medium text-text hover:bg-surface-2">Cancel</button>
+            <span class="text-xs text-text-3" data-saving-label>{% if type == "long_text" %}<span data-send-keys>Ctrl+Enter</span> to save{% else %}Enter to save{% endif %} · Esc to cancel</span>
+        </div>
+    </form>
+</div>
+{% endwith %}
+{% if status %}<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status }}</span>{% endif %}
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% endif %}

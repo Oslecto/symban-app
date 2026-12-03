@@ -1,0 +1,7 @@
+{% load site_urls %}{% comment %}One task in the top bar's Waiting menu. The question is a clamped plain-text preview of its Markdown (K32.3); the task modal shows it whole.{% endcomment %}{% load rich_text approvals %}<li>
+    <a href="{% card_url entry.board_id entry.board_name entry.task_id entry.task_key entry.task_title %}" class="block rounded-lg p-2 hover:bg-surface-2">
+        <span class="block truncate text-[13px] font-semibold {% if quiet %}text-text-2{% else %}text-text{% endif %}">{{ entry.task_title }}</span>
+        {% if entry.request.to %}<span class="block text-xs font-medium text-text-2" data-asked>{% if entry.request|asks:user.id %}Asked you{% else %}Asked {{ entry.request.to.display_name }}{% endif %}</span>{% endif %}
+        <span class="block text-xs text-text-2 line-clamp-2 [overflow-wrap:anywhere]">{{ entry.request.question|markdown_plain }}</span>
+    </a>
+</li>

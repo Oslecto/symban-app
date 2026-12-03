@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load site_urls %}
+{% block title %}Archived · {{ board.name }} · Symban{% endblock %}
+{% comment %}
+The board's archived tasks (#20, v6 #ar), newest first. Restore posts to
+tasks:unarchive with `next` back here; the flash says where the task went.
+A task's title opens it (its modal says it is archived).
+{% endcomment %}
+{% block content %}
+<section class="mx-auto max-w-xl space-y-4">
+    <div class="space-y-1">
+        <a href="{% board_url board.pk board.name %}" class="text-[13px] text-text-2 hover:text-text"><span aria-hidden="true">← </span>Back to {{ board.name }}</a>
+        <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Archived</h1>
+        <p class="text-[13px] text-text-3">{% if tasks %}{{ tasks|length }} archived on this board.{% else %}No archived tasks on this board.{% endif %}</p>
+    </div>
+    {% if tasks %}
+        <ul class="divide-y divide-border rounded-[var(--radius)] border border-border bg-surface" aria-label="Archived tasks">
+            {% for task in tasks %}
+                <li class="flex items-center gap-3 px-3 py-2.5">
+                    <div class="min-w-0 flex-1">
+                        <a href="{% card_url board.pk board.name task.pk task.key task.title %}" class="block truncate text-[13.5px] font-semibold text-text hover:underline">{{ task.title }}</a>
+                        <span class="text-xs text-text-3">In column {{ task.column.name }}</span>
+                    </div>
+                    <form method="post" action="{% url 'tasks:unarchive' task.pk %}" class="flex-none">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'boards:archived' board.pk %}">
+                        <button type="submit" aria-label="Restore {{ task.title }}" class="rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text hover:border-border-strong">Restore</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% comment %}htmx response to answering in the task modal (K164): the wait slot's content (the current request with the error, or nothing), then out of band the live region, the timeline with the answer and the top-bar counter.{% endcomment %}{% if task.waiting %}{% include "tasks/_wait_box.html" with waiting=task.waiting %}{% endif %}{% if error %}<p role="alert" class="mt-2 text-xs font-medium text-err">{{ error }}</p>{% endif %}
+<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status }}</span>
+{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}
+{% include "tasks/_waiting_parts.html" %}

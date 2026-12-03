@@ -1,0 +1,135 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  # Cancel older runs when a new push arrives on the same ref.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint & architecture
+    runs-on: ubuntu-latest
+
+    env:
+      # mypy's django-stubs plugin imports config.settings.dev, which refuses
+      # to load without these (base.py reads them with no default). Dummy
+      # values: nothing here connects to a database.
+      SECRET_KEY: ci-secret-not-used-in-real-deploy
+      DATABASE_URL: postgres://x:x@localhost:5432/x
+      ALLOWED_HOSTS: localhost
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          # Must match `.python-version` and the Dockerfile base image.
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Check uv.lock is in sync with pyproject.toml
+        run: uv lock --locked
+
+      - name: Ruff (lint)
+        run: uv run ruff check .
+
+      - name: Ruff (format check)
+        run: uv run ruff format --check .
+
+      - name: Import-linter (architecture layers)
+        run: uv run lint-imports
+
+      - name: mypy
+        run: uv run mypy apps core config
+
+      # Pre-commit hooks can be skipped locally (`--no-verify`, hooks not
+      # installed); run them here through pre-commit so CI uses the exact same
+      # pins, baseline and file filters as .pre-commit-config.yaml.
+      - name: detect-secrets (against the audited baseline)
+        run: uv run pre-commit run detect-secrets --all-files
+
+      - name: Block multi-line {# #} template comments
+        run: uv run pre-commit run django-template-comments --all-files
+
+      - name: Block regexes that backtrack for seconds (ReDoS, K441)
+        run: uv run pre-commit run no-redos-regex --all-files
+
+  test:
+    # The number here is the `fail_under` of `[tool.coverage.report]` in
+    # pyproject.toml. When raising the gate, update both together; if the name
+    # is a required status check in branch protection, update it there too.
+    name: Tests (pytest + coverage ≥90%)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: kanban
+          POSTGRES_USER: kanban
+          POSTGRES_PASSWORD: kanban
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      SECRET_KEY: ci-secret-not-used-in-real-deploy
+      DEBUG: "True"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgres://kanban:kanban@localhost:5432/kanban
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Check for missing migrations
+        # Catches the classic case: someone edited models.py but forgot
+        # `python manage.py makemigrations`. Without this, the error only shows
+        # up on deploy (Railway tries to migrate and breaks) or in production.
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Django deploy checks (production settings)
+        # Runs `check --deploy` against the production settings to catch broken
+        # config (DEBUG=True, missing SSL, empty ALLOWED_HOSTS, weak SECRET_KEY)
+        # before the Railway deploy. `--fail-level WARNING`: any warning fails
+        # the job. Intentional ones are listed, with the reason, in
+        # SILENCED_SYSTEM_CHECKS in prod.py (pinned by test_prod.py).
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          # >= 50 chars and no change-me/django-insecure prefix, otherwise
+          # prod.py refuses to import. Dummy: never used to sign anything.
+          SECRET_KEY: deploy-check-only-key-not-used-anywhere-long-enough-for-prod-0123
+          DATABASE_URL: postgres://x:x@localhost:5432/x
+          ALLOWED_HOSTS: localhost
+        run: uv run python manage.py check --deploy --fail-level WARNING
+
+      - name: Pytest with coverage
+        # `--cov` on the CLI replaces `source` from pyproject; keep it equal to
+        # the full production code (apps + core) so the gate measures everything.
+        run: uv run pytest --cov=apps --cov=core --cov-report=term
+
+      - name: Coverage gate for domain/ and usecases/ (100%)
+        # The aggregate gate above is 90%; pure business logic has no excuse
+        # for an untested branch. Reuses the .coverage file from the previous step.
+        run: uv run coverage report --include='apps/*/domain/*,apps/*/usecases/*' --fail-under=100

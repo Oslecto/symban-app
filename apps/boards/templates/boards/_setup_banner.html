@@ -1,0 +1,29 @@
+{% comment %}
+K320 (Design variant A): "finish setting up", while no agent has written a
+card in the workspace (boards/domain/setup_banner.py). K408: a part of the
+board's context strip (board.html), in one line: the call and its button,
+connect the AI or send it the message; the button resumes the onboarding
+assistant. On the board's poll (/live) it is swapped out of band, and the
+first agent write turns it into the green note with the card's link.
+boards/setup_banner.js: × (sessionStorage per workspace), the 150 ms
+crossfade. The done note is read out with the poll's own news
+(with_setup_news).
+{% endcomment %}{% if setup_banner %}<div id="setup-banner"{% if oob %} hx-swap-oob="true"{% endif %} class="ctx-item relative" data-workspace="{{ setup_workspace_id }}" data-stage="{{ setup_banner.stage }}">{% if setup_banner.stage == "done" %}
+    <section aria-label="Setup" class="ctx-setup">
+        <span class="ctx-bang bg-ok text-ok-text" aria-hidden="true">✓</span>
+        <p><b class="font-semibold text-text">Your AI wrote its first card.</b> <a href="{% url 'boards:task' setup_banner.first_card.board_id setup_banner.first_card.task_id %}"{% if setup_banner.first_card.board_id == board.pk %} hx-get="{% url 'tasks:detail' setup_banner.first_card.task_id %}" hx-target="#task-modal-slot"{% endif %} class="font-semibold text-accent underline underline-offset-2">Open {{ setup_banner.first_card.key }}</a></p>
+        <button type="button" aria-label="Close" data-setup-dismiss class="ctx-x">×</button>
+    </section>
+{% else %}
+    <section aria-label="Finish setup" class="ctx-setup">
+        <span class="ctx-bang bg-accent text-accent-text" aria-hidden="true">!</span>
+        {% if setup_banner.stage == "talk" %}
+            <p class="max-sm:hidden"><b class="font-semibold text-text">Almost there.</b> Send your AI one message.</p>
+            <a href="{{ setup_resume_url }}" aria-label="Continue setup" class="ctx-btn">Continue setup</a>
+        {% else %}
+            <p class="max-sm:hidden"><b class="font-semibold text-text">Finish setting up.</b></p>
+            <a href="{{ setup_resume_url }}" aria-label="Connect your AI" class="ctx-btn">Connect your AI</a>
+        {% endif %}
+        <button type="button" aria-label="Hide until next visit" data-setup-dismiss class="ctx-x">×</button>
+    </section>
+{% endif %}</div>{% endif %}

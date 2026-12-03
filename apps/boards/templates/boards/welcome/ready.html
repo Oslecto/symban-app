@@ -1,0 +1,25 @@
+{% extends "boards/welcome/_layout.html" %}
+{% load site_urls %}
+{% block title %}{{ summary.board_name }} is ready · Symban{% endblock %}
+{% comment %}
+The end of the AI path (K189.2): the board the AI made, its stages and AI
+helpers read from the board, then Open my board. Nothing tells whether a
+routine checks the board (K172), so the note says the AI offers it and the
+board warns when nobody does (the "Agents off" chip, K180), never that it
+is set up.
+{% endcomment %}
+{% block screen %}
+<div class="wl-done-mark" aria-hidden="true">✓</div>
+<h1 id="wl-title" tabindex="-1" class="wl-h1">{{ summary.board_name }} is ready</h1>
+<dl class="wl-summary">
+    <dt>Stages</dt>
+    <dd>{% for column in summary.columns %}{{ column.name }}{% if not forloop.last %} → {% endif %}{% endfor %}</dd>
+    <dt>AI helpers</dt>
+    <dd>{{ helpers|join:", "|default:"None yet" }}</dd>
+</dl>
+<p class="wl-note">Your AI also offers to check the board for you from time to time. If nobody does, the board lets you know.</p>
+<div class="wl-actions">
+    <span></span>
+    <a href="{% board_url summary.board_id summary.board_name %}" class="cw-btn cw-btn-primary">Open my board</a>
+</div>
+{% endblock %}

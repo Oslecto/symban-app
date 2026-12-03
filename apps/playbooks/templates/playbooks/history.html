@@ -1,0 +1,49 @@
+{% extends "boards/settings_base.html" %}
+{% block title %}{{ doc.title }} history · Symban{% endblock %}
+{% comment %}
+History (K44.2): newest first, one row per version, each a link to its
+changes. Rows are the Agents page's (K126): the editor's avatar, "Version
+N", the "Current" / "Restored vN" pills, then "+12 −3" (with a spoken label)
+and a chevron.
+{% endcomment %}
+{% comment %}K409.2, K409.3: in a board's settings, the breadcrumb after the board and no phone back link of the layout: the page has its own.{% endcomment %}
+{% block crumb %}{% for label, href in doc.crumbs %}{% include "boards/_crumb.html" %}{% endfor %}{% include "boards/_crumb.html" with label=doc.label href=doc.read_url %}{% include "boards/_crumb.html" with label="History" href="" %}{% endblock %}
+{% block back %}{% endblock %}
+{% block settings_content %}
+<div class="space-y-1.5">
+    <a href="{{ doc.read_url }}" class="text-[13px] text-text-2 hover:text-text"><span aria-hidden="true">← </span>Back to {{ doc.noun }}</a>
+    <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">{{ doc.title }} history</h1>
+    <p class="max-w-2xl text-[13.5px] text-text-2">{% if doc.section != "agents" %}<span class="font-medium text-text">{{ doc.board.name }}</span> · {% endif %}Every save is a version; restoring one creates a new version.</p>
+</div>
+{% if summaries %}
+    <ol class="agents-rows rounded-[var(--radius)] border border-border bg-surface p-1 shadow-[var(--shadow)]" aria-label="Versions, newest first">
+        {% for summary in summaries %}
+            <li>
+                <a href="{{ doc.history_url }}{{ summary.version }}/" class="agent-row">
+                    <span class="grid h-8 w-8 flex-none place-items-center text-[13px] font-bold {% if summary.author.kind == 'agent' %}rounded-[9px] text-white{% else %}rounded-full bg-border text-text-2{% endif %}"{% if summary.author.kind == 'agent' %} style="background-color: var(--agent-{{ summary.author.color }})"{% endif %} aria-hidden="true">{{ summary.author.initials }}</span>
+                    <span class="min-w-0">
+                        <span class="flex flex-wrap items-center gap-1.5">
+                            <strong class="text-[13.5px] font-semibold text-text">Version {{ summary.version }}</strong>
+                            {% if summary.version == current_version %}<span class="agent-badge agent-badge-current">Current</span>{% endif %}
+                            {% if summary.reverted_from_version %}<span class="agent-badge">Restored v{{ summary.reverted_from_version }}</span>{% endif %}
+                        </span>
+                        <span class="block truncate text-[12.5px] text-text-2">{% include "playbooks/_author.html" with author=summary.author %} · <time datetime="{{ summary.created_at|date:'c' }}">{{ summary.created_at|date:"j M Y, H:i" }}</time></span>
+                    </span>
+                    <span class="flex items-center gap-3">
+                        <span aria-label="{{ summary.changes.added }} line{{ summary.changes.added|pluralize }} added, {{ summary.changes.removed }} removed" class="whitespace-nowrap font-mono text-xs"><span class="text-ok">+{{ summary.changes.added }}</span> <span class="text-err">−{{ summary.changes.removed }}</span></span>
+                        <span class="text-lg text-text-2" aria-hidden="true">›</span>
+                    </span>
+                </a>
+            </li>
+        {% endfor %}
+    </ol>
+    <div class="flex flex-wrap gap-2">
+        {% with oldest=summaries|last %}
+            {% if oldest.version > 1 %}<a href="{{ doc.history_url }}?before={{ oldest.version }}" class="ai-btn">Older versions</a>{% endif %}
+        {% endwith %}
+        {% if paged %}<a href="{{ doc.history_url }}" class="ai-btn">Newest versions</a>{% endif %}
+    </div>
+{% else %}
+    <p class="rounded-[var(--radius)] border border-dashed border-border-strong bg-surface px-4 py-6 text-[13.5px] text-text-2">No versions yet.</p>
+{% endif %}
+{% endblock %}

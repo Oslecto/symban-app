@@ -1,0 +1,16 @@
+{
+  "action": "created",
+  "data": {
+    "issue": {
+      "id": "6034921187",
+      "shortId": "SYMBAN-4F",
+      "title": "KeyError column_id in move_task",
+      "culprit": "apps.tasks.usecases.move_task in execute",
+      "level": "error",
+      "status": "unresolved",
+      "web_url": "https://acme.sentry.io/issues/6034921187/",
+      "project": {"slug": "symban-web"}
+    }
+  },
+  "actor": {"type": "application", "name": "Sentry"}
+}

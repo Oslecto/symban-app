@@ -1,0 +1,78 @@
+{% extends "core/settings/base.html" %}
+
+{% block title %}{{ member.person.display_name }} · Members · Settings · Symban{% endblock %}
+{% block settings_nav %}{% include "core/settings/_nav.html" with current="members" subpage=True %}{% endblock %}
+{% block crumb %}{% url 'core:settings' as settings_url %}{% url 'workspaces:members' as members_url %}{% include "boards/_crumb.html" with label="Settings" href=settings_url %}{% include "boards/_crumb.html" with label="Members" href=members_url %}{% include "boards/_crumb.html" with label=member.person.display_name %}{% endblock %}
+{% block back %}<a href="{% url 'workspaces:members' %}" class="inline-flex min-h-11 items-center text-[13px] font-medium text-text-2 hover:text-text md:hidden">‹ Members</a>{% endblock %}
+
+{% comment %}
+A person's page under Members (K420, K409.6, K409 prototype v2 "w-person"; it took over from
+the list's select + Save + Remove, K141.1). Sections, each with its own action, remove last:
+- Role in the workspace: owners change it (change_member_role); the only owner's is locked,
+  with the reason; everyone else reads it.
+- Teams (K398.5): read only; changed on Teams.
+- Remove (owners, never on their own page): confirmed in an alertdialog (native
+  command="show-modal") that says what keeps working (K143).
+The page names the person `person` inside its content only: outside it, `person` is the
+signed-in one, whose account menu the header draws.
+Params: workspace, roster, member, you_id, can_manage, teams, keys, role_form.
+{% endcomment %}
+{% block settings_content %}
+{% with person=member.person %}
+<div class="flex items-center gap-3">
+    <span class="inline-grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-bold text-white" style="background-color: {{ person.color }}" aria-hidden="true">{{ person.initials }}</span>
+    <div class="min-w-0">
+        <h1 class="truncate text-xl font-semibold tracking-[-0.02em] text-text">{{ person.display_name }}</h1>
+        <p class="text-[13.5px] text-text-2">{% if person.id == you_id %}You · {% endif %}{% if member.email %}{{ member.email }} · {% endif %}joined {{ member.joined_at|date:"M j, Y" }}</p>
+    </div>
+</div>
+
+<section aria-labelledby="member-role-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <div>
+        <h2 id="member-role-heading" class="text-[15px] font-semibold text-text">Role in {{ workspace.name }}</h2>
+        <p class="text-xs text-text-3">Owners manage members, teams and every board.</p>
+    </div>
+    {% if not can_manage %}
+        <p class="flex flex-wrap items-center gap-2 text-[13px] text-text-2">{% include "workspaces/_role_pill.html" with role=member.role %} Only owners change roles.</p>
+    {% elif person.id == roster.sole_owner_id %}
+        <div class="flex flex-col gap-1">
+            <label for="member-role" class="text-[12.5px] font-medium text-text-2">Role</label>
+            <select id="member-role" disabled aria-describedby="last-owner" class="min-h-[38px] w-full rounded-[var(--radius-sm)] border border-border bg-surface-2 px-2.5 text-[13px] text-text-2 sm:w-56">
+                <option>Owner</option>
+            </select>
+        </div>
+        <p id="last-owner" class="text-xs text-text-2">Last owner. Make someone else owner first.</p>
+    {% else %}
+        <form method="post" action="{% url 'workspaces:change_role' person.id %}" class="space-y-3">
+            {% csrf_token %}
+            <div class="flex flex-col gap-1">
+                <label for="member-role" class="text-[12.5px] font-medium text-text-2">Role</label>
+                <select id="member-role" name="role" class="min-h-[38px] w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 text-[13px] text-text sm:w-56">
+                    {% for value, label in role_form.fields.role.choices %}
+                        <option value="{{ value }}"{% if value == member.role %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit" class="min-h-[40px] rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text">Save<span class="sr-only"> role of {{ person.display_name }}</span></button>
+            </div>
+        </form>
+    {% endif %}
+</section>
+
+<section aria-labelledby="member-teams-heading" class="space-y-2 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <h2 id="member-teams-heading" class="text-[15px] font-semibold text-text">Teams</h2>
+    {% include "workspaces/_member_teams.html" %}
+    <p class="text-xs text-text-3">Teams are changed on <a href="{% url 'workspaces:teams' %}" class="font-medium text-accent underline underline-offset-2">Teams</a>.</p>
+</section>
+
+{% if can_manage and person.id != you_id %}
+    <section aria-labelledby="member-remove-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+        <h2 id="member-remove-heading" class="text-[15px] font-semibold text-text">Remove from {{ workspace.name }}</h2>
+        <p class="text-[13px] text-text-2">{{ person.display_name }} loses access to every board. Tasks and comments stay.</p>
+        <div class="flex justify-end"><button type="button" command="show-modal" commandfor="confirm-remove-{{ person.id }}" class="min-h-[40px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-err hover:border-border-strong">Remove {{ person.display_name }}</button></div>
+    </section>
+    {% include "workspaces/_confirm_remove_dialog.html" %}
+{% endif %}
+{% endwith %}
+{% endblock %}

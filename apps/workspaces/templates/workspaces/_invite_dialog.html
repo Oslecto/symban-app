@@ -1,0 +1,39 @@
+{% comment %}
+K420 (K409 prototype v2, request 508 default 7): "Invite people" in a short dialog, opened by
+the Members page's "Invite" (native command="show-modal", no JS). The same form as before
+(K141.2), posted to invite_person's view, which goes back to the list. Since K437 it takes a
+pasted list of addresses, one role for all; the page says what happened to each. Close (×) and
+Cancel are method="dialog" buttons; Esc closes it. Params: invite_form.
+{% endcomment %}
+<dialog id="invite-dialog" aria-labelledby="invite-heading" aria-describedby="invite-help"
+        class="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-[var(--radius)] border border-border bg-surface p-5 text-text shadow-[var(--shadow-lg)] backdrop:bg-black/40">
+    <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1">
+            <h2 id="invite-heading" class="text-sm font-semibold text-text">Invite people</h2>
+            <p id="invite-help" class="text-[12.5px] text-text-2">They get an email with a link that works once, for 7 days.</p>
+        </div>
+        <form method="dialog"><button type="submit" aria-label="Close" class="-mr-2 -mt-2 grid h-10 w-10 place-items-center rounded-[var(--radius-sm)] text-lg text-text-3 hover:bg-surface-2 hover:text-text">×</button></form>
+    </div>
+    <form id="invite-form" method="post" action="{% url 'workspaces:invite' %}" class="mt-4 flex flex-col gap-3">
+        {% csrf_token %}
+        <div class="flex flex-col gap-1">
+            <label for="invite-emails" class="text-[12.5px] font-medium text-text-2">Emails</label>
+            <textarea id="invite-emails" name="emails" rows="4" required maxlength="20000" autofocus autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="invite-emails-help" placeholder="ana@company.com, bia@company.com" class="min-h-[96px] w-full min-w-0 resize-y rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-2 text-[13.5px] leading-snug text-text"></textarea>
+            <p id="invite-emails-help" class="text-[12px] text-text-3">Separate them with commas, spaces or new lines. Up to 50 at a time.</p>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="invite-role" class="text-[12.5px] font-medium text-text-2">Role</label>
+            <select id="invite-role" name="role" class="min-h-[38px] w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 text-[13px] text-text sm:w-48">
+                {% for value, label in invite_form.fields.role.choices %}
+                    <option value="{{ value }}"{% if value == invite_form.fields.role.initial %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+    <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <form method="dialog">
+            <button type="submit" class="min-h-[44px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong sm:min-h-[38px]">Cancel</button>
+        </form>
+        <button type="submit" form="invite-form" class="min-h-[44px] rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-semibold text-accent-text hover:border-accent-hover hover:bg-accent-hover sm:min-h-[38px]">Send invites</button>
+    </div>
+</dialog>

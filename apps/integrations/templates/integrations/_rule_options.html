@@ -1,0 +1,5 @@
+{% comment %}
+The choices of one rule's select on the Rules tab: the actions, then Move
+to column with one option per column of the board (K326.4).
+Params: actions [(value, label)], moves [(value, column name)], chosen.
+{% endcomment %}{% for value, label in actions %}<option value="{{ value }}"{% if value == chosen %} selected{% endif %}>{{ label }}</option>{% endfor %}<optgroup label="Move to column">{% for value, name in moves %}<option value="{{ value }}"{% if value == chosen %} selected{% endif %}>{{ name }}</option>{% endfor %}</optgroup>

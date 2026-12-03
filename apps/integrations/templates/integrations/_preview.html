@@ -1,0 +1,13 @@
+{% comment %}
+The task an example delivery would make (preview_integration): a card as
+the board shows it, the "Group by" key and the paths the example lacks.
+Also the htmx answer of the live preview. Params: integration, preview,
+preview_error.
+{% endcomment %}{% if preview_error %}<p role="alert" class="text-[13px] text-err">{{ preview_error }}</p>{% elif preview %}<div class="integration-card">
+    <p class="font-mono text-[11px] text-text-2">{{ integration.column.name }} · new task</p>
+    {% if preview.title %}<p class="integration-preview-title">{{ preview.title }}</p>{% else %}<p class="integration-preview-title text-err">The title is empty</p>{% endif %}
+    {% if preview.description %}<p class="integration-preview-description">{{ preview.description }}</p>{% endif %}
+    <p class="mt-2 flex items-center gap-1.5 text-xs text-text-2">Created by {{ integration.name }} <span class="agent-badge">Integration</span></p>
+</div>
+<p class="text-xs text-text-2">{% if preview.group %}Group: <code class="font-mono">{{ preview.group }}</code>. The next delivery with this value becomes a comment.{% else %}No grouping: every delivery becomes a new task.{% endif %}</p>
+{% if preview.missing %}<p class="text-xs text-err">Not in the example: {% for path in preview.missing %}<code class="font-mono">{% templatetag openbrace %}{{ path }}{% templatetag closebrace %}</code>{% if not forloop.last %}, {% endif %}{% endfor %}. It renders empty.</p>{% endif %}{% endif %}

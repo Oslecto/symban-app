@@ -1,0 +1,13 @@
+{% comment %}
+The "New board" modal (v6 #nb): loaded by the switcher's "+ New board" into
+#new-board-slot; boards/new_board.js opens it with showModal() and gives focus
+back to the switcher when it closes.
+{% endcomment %}
+<dialog id="new-board-dialog" aria-labelledby="new-board-title" aria-modal="true"
+        class="new-board-dialog m-auto w-[min(40rem,calc(100vw-1rem))] rounded-[var(--radius-lg)] border border-border bg-surface p-5 text-text shadow-[var(--shadow-lg)] sm:p-6">
+    <div class="mb-4 flex items-start justify-between gap-3">
+        <h2 id="new-board-title" class="text-base font-bold">New board</h2>
+        <button type="button" data-close-dialog aria-label="Close" class="grid h-[34px] w-[34px] place-items-center rounded-[var(--radius-sm)] text-lg text-text-3 hover:bg-surface-2 hover:text-text">×</button>
+    </div>
+    {% include "boards/_new_board_form.html" with in_dialog=True %}
+</dialog>

@@ -1,0 +1,26 @@
+{% comment %}
+The email-change confirmation (K156.3). Inline styles and fixed light-theme
+colours on purpose: email clients ignore style blocks and CSS variables.
+{% endcomment %}<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Confirm your new Symban email</title></head>
+<body style="margin:0;padding:24px 8px;background:#f4f4f6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e4e4e8;border-radius:14px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#18181b;">
+  <tr><td style="padding:28px 28px 8px;font-size:17px;font-weight:700;letter-spacing:-0.02em;">Symban</td></tr>
+  <tr><td style="padding:16px 28px 0;">
+    <h1 style="margin:0;font-size:20px;line-height:28px;font-weight:600;">Confirm your new email</h1>
+    <p style="margin:12px 0 0;font-size:15px;line-height:22px;color:#52525b;">Confirm <b style="color:#18181b;">{{ email }}</b> as the email you use to sign in to Symban.</p>
+  </td></tr>
+  <tr><td style="padding:24px 28px 0;">
+    <a href="{{ link }}" style="display:inline-block;background:#7c3aed;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:6px;">Confirm this email</a>
+  </td></tr>
+  <tr><td style="padding:20px 28px 0;font-size:13px;line-height:20px;color:#52525b;">
+    The link works once and expires in {{ valid_for }}. Until you open it, you still sign in with your current email. If the button doesn't work, paste this address into your browser:<br>
+    <a href="{{ link }}" style="color:#6d28d9;word-break:break-all;">{{ link }}</a>
+  </td></tr>
+  <tr><td style="padding:24px 28px 28px;">
+    <p style="margin:0;padding-top:16px;border-top:1px solid #e4e4e8;font-size:13px;line-height:20px;color:#6b6b74;">If you didn't ask for this, ignore this email.</p>
+  </td></tr>
+</table>
+</body>
+</html>

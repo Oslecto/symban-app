@@ -1,0 +1,14 @@
+<dialog id="keep-running-dialog" aria-labelledby="keep-running-title" aria-modal="true"
+        class="keep-running-dialog m-0 h-full max-h-none w-full max-w-none overflow-y-auto overscroll-contain border-0 bg-surface p-4 text-text sm:m-auto sm:h-fit sm:max-h-[90vh] sm:w-[min(36rem,calc(100vw-2rem))] sm:rounded-[var(--radius-lg)] sm:border sm:border-border sm:p-6 sm:shadow-[var(--shadow-lg)]">
+    {% comment %}
+    K196: "Keep it running" in a modal over the board, loaded with htmx into
+    #keep-running-slot by the board menu and the agents chip
+    (boards/keep_running.js opens it). Full screen below 640px.
+    {% endcomment %}<div class="space-y-4">
+        <div class="flex items-start justify-between gap-3">
+            <h2 id="keep-running-title" class="text-base font-bold">Keep it running</h2>
+            <button type="button" data-close-dialog aria-label="Close" class="grid h-[34px] w-[34px] flex-none place-items-center rounded-[var(--radius-sm)] text-lg text-text-3 hover:bg-surface-2 hover:text-text">×</button>
+        </div>
+        {% include "boards/_keep_running_content.html" %}
+    </div>
+</dialog>

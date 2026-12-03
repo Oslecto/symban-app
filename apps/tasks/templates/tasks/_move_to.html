@@ -1,0 +1,29 @@
+{% comment %}
+"Move to" in the task modal's Actions (v6 rail): to the bottom of a column,
+through tasks:column (move_task, as drag and drop and the MCP tool). The
+"in column X" button in the modal header focuses this select. The htmx
+answer is this form again plus, out of band, the new column name in the
+header and `status` for the live region; with `error` (a column not on the
+board) the form comes back with it. "Move" is an explicit button because
+some browsers fire `change` on every arrow key. A blocked task (K212.2)
+gets the columns to its right disabled, "(blocked)", and a note on when
+they open; left and its own column stay free.
+{% endcomment %}
+{% if task.archived %}
+<p class="text-xs text-text-3">Restore the task to move it.</p>
+{% else %}
+<form id="move-to" method="post" action="{% url 'tasks:column' task.id %}" hx-post="{% url 'tasks:column' task.id %}" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop" data-saving class="space-y-1">
+    {% csrf_token %}
+    <label for="move-column" class="block text-xs font-medium text-text-2">Move to</label>
+    <div class="flex gap-1.5">
+        <select id="move-column" name="column_id"{% if error %} aria-invalid="true" aria-describedby="move-error"{% elif closed_column_ids %} aria-describedby="move-blocked"{% endif %} class="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2 py-1.5 text-[12.5px] text-text">
+            {% for column in column_choices %}{% if column.pk in closed_column_ids %}<option value="{{ column.pk }}" disabled>{{ column.name }} (blocked)</option>{% else %}<option value="{{ column.pk }}"{% if column.pk == task.column_id %} selected{% endif %}>{{ column.name }}</option>{% endif %}{% endfor %}
+        </select>
+        <button type="submit" data-saving-label class="rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 text-xs font-medium text-text hover:border-border-strong">Move</button>
+    </div>
+    {% if closed_column_ids %}<p id="move-blocked" class="text-xs text-text-2">Blocked by {{ waiting_keys|join:", " }}: columns to the right open once {{ waiting_keys|length|pluralize:"it reaches,they reach" }} {{ task.done_column_name }}.</p>{% endif %}
+    {% if error %}<p id="move-error" class="text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+</form>
+{% endif %}
+{% if status %}<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status }}</span><span id="task-column-name" hx-swap-oob="true">{{ task.column_name }}</span>{% endif %}
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% endif %}

@@ -1,0 +1,77 @@
+{% comment %}
+The "New board" form (#12, v6 #nbform): a name, the card key prefix (K68,
+filled from the name by boards/new_board.js until the person edits it) and
+one template card per template, each with its icon, name and column count. Rendered in the
+switcher's dialog (htmx swaps the form itself on error) and on the full page
+/boards/new/. A domain error shows under its field, with aria-invalid.
+Params: templates [(template, color token)], name, key_prefix, template
+(checked key), visibility (checked, K395.6), teams and team (the person's teams and the
+checked one, K398.5: Team and its field show only for someone with a team; preselected
+when they are in exactly one), errors {name, key_prefix, template, visibility}, in_dialog.
+{% endcomment %}
+<form id="new-board-form" method="post" action="{% url 'boards:new' %}" hx-post="{% url 'boards:new' %}" hx-swap="outerHTML" novalidate class="space-y-4">
+    {% csrf_token %}
+    <div>
+        <label for="new-board-name" class="mb-1 block text-xs font-semibold text-text-2">Name</label>
+        <input id="new-board-name" name="name" value="{{ name|default:'' }}" maxlength="80" autocomplete="off" placeholder="e.g. After-sales" autofocus
+               {% if errors.name %}aria-invalid="true" aria-describedby="new-board-name-error"{% endif %}
+               class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text aria-[invalid=true]:border-err">
+        {% if errors.name %}<p id="new-board-name-error" class="text-xs font-medium text-err" role="alert">{{ errors.name }}</p>{% endif %}
+    </div>
+    <div>
+        <label for="new-board-key-prefix" class="mb-1 block text-xs font-semibold text-text-2">Card key prefix</label>
+        <input id="new-board-key-prefix" name="key_prefix" value="{{ key_prefix|default:'' }}" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="First letter of the name" data-key-prefix
+               aria-describedby="new-board-key-prefix-help{% if errors.key_prefix %} new-board-key-prefix-error{% endif %}"{% if errors.key_prefix %} aria-invalid="true"{% endif %}
+               class="w-32 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] font-mono text-[13px] uppercase text-text aria-[invalid=true]:border-err">
+        <p id="new-board-key-prefix-help" class="mt-1 text-xs text-text-3">1 to 5 letters. Cards get keys like K1, K2; it cannot be changed later.</p>
+        {% if errors.key_prefix %}<p id="new-board-key-prefix-error" class="text-xs font-medium text-err" role="alert">{{ errors.key_prefix }}</p>{% endif %}
+    </div>
+    {% comment %}K395.6: who opens it, Workspace by default (Team for someone in one team, K398.5); the Access page changes it later.{% endcomment %}
+    <fieldset aria-describedby="new-board-visibility-help{% if errors.visibility %} new-board-visibility-error{% endif %}">
+        <legend class="mb-1.5 text-xs font-semibold text-text-2">Who can open it</legend>
+        <div class="grid gap-2 {% if teams %}sm:grid-cols-3{% else %}sm:grid-cols-2{% endif %}">
+            {% with current=visibility|default:"workspace" %}
+                {% include "boards/_visibility_choice.html" with value="workspace" title="Workspace" text="Everyone in the workspace" %}
+                {% if teams %}
+                    {% include "boards/_visibility_choice.html" with value="team" title="Team" text="One of your teams, plus people you add" %}
+                {% endif %}
+                {% include "boards/_visibility_choice.html" with value="private" title="Private" text="Only you and people you add" %}
+            {% endwith %}
+        </div>
+        {% if teams %}
+            <div class="access-team-field mt-2 space-y-1">
+                <label for="new-board-team" class="block text-xs font-semibold text-text-2">Team <span class="font-normal">(needed for Team; optional for Private: its leaders also open it)</span></label>
+                <select id="new-board-team" name="team" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                    <option value="">No team</option>
+                    {% for choice in teams %}<option value="{{ choice.id }}"{% if choice.id == team %} selected{% endif %}>{{ choice.name }}</option>{% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        {% if errors.visibility %}<p id="new-board-visibility-error" class="mt-1 text-xs font-medium text-err" role="alert">{{ errors.visibility }}</p>{% endif %}
+        <p id="new-board-visibility-help" class="mt-1 text-xs text-text-3">{% if teams %}A team board opens to the team's people; its leaders open every board of the team. {% endif %}Workspace Owners can open every board. Change it later in the board's Access page.</p>
+    </fieldset>
+    <fieldset {% if errors.template %}aria-describedby="new-board-template-error"{% endif %}>
+        <legend class="mb-1.5 text-xs font-semibold text-text-2">Template</legend>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {% for item, color in templates %}
+                <label class="relative flex min-h-[92px] cursor-pointer flex-col gap-1 rounded-[var(--radius)] border border-border p-2.5 text-[13px] font-medium text-text hover:border-border-strong has-[:checked]:border-accent has-[:checked]:bg-accent-soft template-card">
+                    <input type="radio" name="template" value="{{ item.key }}" {% if item.key == template %}checked {% endif %}class="sr-only">
+                    <span class="grid h-[26px] w-[26px] place-items-center rounded-lg text-xs font-bold text-white" style="background-color: var({{ color }})" aria-hidden="true">{{ item.name|first }}</span>
+                    {{ item.name }}
+                    <small class="text-[11.5px] font-normal text-text-3">{{ item.columns|length }} columns</small>
+                    <small class="sr-only">: {{ item.columns|join:", " }}</small>
+                </label>
+            {% endfor %}
+        </div>
+        {% if errors.template %}<p id="new-board-template-error" class="mt-1 text-xs font-medium text-err" role="alert">{{ errors.template }}</p>{% endif %}
+    </fieldset>
+    <p class="text-xs text-text-3">The template only sets the starting columns; you can rename, add, remove and reorder them on the board.</p>
+    <div class="flex justify-end gap-2">
+        {% if in_dialog %}
+            <button type="button" data-close-dialog class="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong">Cancel</button>
+        {% else %}
+            <a href="{% url 'core:my_boards' %}" class="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong">Cancel</a>
+        {% endif %}
+        <button type="submit" class="rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text hover:bg-accent-hover">Create board</button>
+    </div>
+</form>

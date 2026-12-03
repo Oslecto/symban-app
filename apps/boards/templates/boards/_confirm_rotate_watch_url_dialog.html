@@ -1,0 +1,21 @@
+{% comment %}
+"Generate new" watch URL confirmation (K284.2), in the pattern of the archive one
+(boards/_confirm_archive_board_dialog.html): native command="show-modal", no JS; Cancel comes
+first and has the initial focus; Esc closes it; only the POST changes anything. Params: board.
+{% endcomment %}<dialog id="confirm-rotate-watch-url" role="alertdialog" aria-modal="true"
+        aria-labelledby="confirm-rotate-watch-url-title" aria-describedby="confirm-rotate-watch-url-body"
+        class="confirm-dialog m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[var(--radius)] border border-border bg-surface p-5 text-text shadow-[var(--shadow-lg)] backdrop:bg-black/40">
+    <h2 id="confirm-rotate-watch-url-title" class="text-sm font-semibold">Generate a new watch URL?</h2>
+    <p id="confirm-rotate-watch-url-body" class="mt-2 text-[13px] text-text-2">
+        The current link stops working right away. Scripts and agents that check it need the new one; agents find it in <code class="font-mono text-xs">get_board_version</code>.
+    </p>
+    <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <form method="dialog">
+            <button type="submit" autofocus class="min-h-[44px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong sm:min-h-0">Cancel</button>
+        </form>
+        <form method="post" action="{% url 'boards:rotate_watch_url' board.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="min-h-[44px] rounded-[var(--radius-sm)] border border-err bg-err px-3 py-[7px] text-[13px] font-medium text-err-text sm:min-h-0">Generate new</button>
+        </form>
+    </div>
+</dialog>

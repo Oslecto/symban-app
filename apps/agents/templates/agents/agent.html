@@ -1,0 +1,89 @@
+{% extends "boards/settings_base.html" %}
+{% load static %}
+{% comment %}
+An agent's page in its board's settings (K409.2, K409 prototype v2 "Agente"; it took over
+from the agent's modal, K121.4). Sections, each with its own action, destructive last:
+- Profile: image (K219.2, with storage), name and color, saved by update_agent (an error
+  comes back here, 422, with what was typed).
+- Role (K44.4): its first lines, Open, Edit and History (the role's own pages, under this one).
+- Connection: how the AI acts as it (Connect AI, K64), and its old key (a K64 agent token
+  still working) with Revoke, confirmed in an alertdialog (native command="show-modal").
+  Webhooks stay hidden from the app since K64.
+- Archive (K109.3), confirmed the same way; the workspace webhook's manager cannot be
+  archived: its button is disabled and a note says why. An archived agent offers Restore.
+Params: board, agent (AgentCard), role, palette, avatars_enabled, workspace_webhook,
+edit_form_data, edit_error, edit_image_error.
+{% endcomment %}
+{% block section_title %}{{ agent.name }} · Agents{% endblock %}
+{% block crumb %}{% url 'agents:board_agents' board.pk as agents_url %}{% include "boards/_crumb.html" with label="Agents" href=agents_url %}{% include "boards/_crumb.html" with label=agent.name href="" %}{% endblock %}
+{% block extra_head %}<script src="{% static 'agents/agents.js' %}" defer></script>{% endblock %}
+{% block back %}<a href="{% url 'agents:board_agents' board.pk %}" class="inline-flex min-h-11 items-center text-[13px] font-medium text-text-2 hover:text-text md:hidden">‹ Agents</a>{% endblock %}
+{% block settings_content %}
+{% with manager=workspace_webhook.manager_agent_id %}
+<div class="flex items-center gap-3">
+    {% include "tasks/_avatar.html" with agent=True initials=agent.name|first|upper color=agent.color image_id=agent.image_id signal=None size="h-14 w-14 text-xl" radius="rounded-[14px]" %}
+    <div class="min-w-0">
+        <h1 class="truncate text-xl font-semibold tracking-[-0.02em] text-text">{{ agent.name }}</h1>
+        <p class="text-[13.5px] text-text-2">Agent on {{ board.name }}{% if agent.archived_at %} · archived {{ agent.archived_at|timesince }} ago{% endif %}</p>
+    </div>
+</div>
+
+<section aria-labelledby="agent-profile-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <div>
+        <h2 id="agent-profile-heading" class="text-[15px] font-semibold text-text">Profile</h2>
+        <p class="text-xs text-text-3">{% if avatars_enabled %}Image, name and color{% else %}Name and color{% endif %} people see on cards.</p>
+    </div>
+    <form method="post" action="{% url 'agents:edit' agent.id %}" class="space-y-3"{% if avatars_enabled %} enctype="multipart/form-data"{% endif %} novalidate>
+        {% csrf_token %}
+        {% if avatars_enabled %}{% include "agents/_agent_image_field.html" with prefix="edit" image_error=edit_image_error %}{% endif %}
+        {% if edit_form_data %}
+            {% include "agents/_agent_fields.html" with prefix="edit" name=edit_form_data.name chosen=edit_form_data.color error=edit_error %}
+        {% else %}
+            {% include "agents/_agent_fields.html" with prefix="edit" name=agent.name chosen=agent.color error="" %}
+        {% endif %}
+        <div class="flex justify-end">
+            <button type="submit" class="min-h-[40px] rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text">Save</button>
+        </div>
+    </form>
+</section>
+
+{% include "agents/_role.html" %}
+
+<section aria-labelledby="agent-connection-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <div>
+        <h2 id="agent-connection-heading" class="text-[15px] font-semibold text-text">Connection</h2>
+        <p class="text-xs text-text-3">Your AI acts as {{ agent.name }} through its connection to the workspace, set up on <a href="{% url 'agents:connect' %}" class="font-medium text-accent underline underline-offset-2">Connect AI</a>.</p>
+    </div>
+    {% if agent.token_prefix %}
+        {% comment %}
+        K64: MCP connects through workspace connections only. An agent's own token that still
+        works is legacy ("old key"): shown with when it was last used, so it can be revoked once
+        its app has moved to Connect AI; never minted again here.
+        {% endcomment %}
+        <p class="text-[13px] text-text-2">This agent still has its own key from an older setup. Connect that app with the steps on Connect AI, then revoke this key.</p>
+        <p data-old-key class="text-xs text-text-2">Old key <code class="font-[family-name:var(--mono)]">{{ agent.token_prefix }}…</code> · {% if agent.token_last_used_at %}last used {{ agent.token_last_used_at|timesince }} ago{% else %}never used{% endif %}</p>
+        <div class="flex justify-end"><button type="button" command="show-modal" commandfor="confirm-revoke-{{ agent.id }}" class="min-h-[40px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-err hover:border-border-strong">Revoke old key</button></div>
+        {% url 'agents:revoke_token' agent.id as revoke_url %}
+        {% include "agents/_confirm_token_dialog.html" with kind="revoke" action=revoke_url title="Revoke the old key?" confirm="Revoke key" body="The app still using this key can no longer reach Symban. Connect it from Connect AI instead." %}
+    {% endif %}
+</section>
+
+<section aria-labelledby="agent-archive-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <h2 id="agent-archive-heading" class="text-[15px] font-semibold text-text">Archive</h2>
+    {% if agent.archived_at %}
+        <p class="text-[13px] text-text-2"><strong class="font-semibold text-text">{{ agent.name }} is archived.</strong> Your AI can't act as it until you restore it.</p>
+        <form method="post" action="{% url 'agents:restore' agent.id %}" class="flex justify-end">
+            {% csrf_token %}
+            <button type="submit" class="min-h-[40px] rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text">Restore {{ agent.name }}</button>
+        </form>
+    {% elif manager == agent.id %}
+        <p id="manager-note-{{ agent.id }}" class="text-[13px] text-text-2">Handles the workspace notifications. Choose another agent for that before archiving.</p>
+        <div class="flex justify-end"><button type="button" disabled aria-describedby="manager-note-{{ agent.id }}" class="min-h-[40px] cursor-not-allowed rounded-[var(--radius-sm)] border border-border bg-surface-2 px-3 text-[13px] font-medium text-text-2">Archive {{ agent.name }}</button></div>
+    {% else %}
+        <p class="text-[13px] text-text-2">{{ agent.name }} leaves the board and your AI can't act as it. You can restore it later.</p>
+        <div class="flex justify-end"><button type="button" command="show-modal" commandfor="confirm-archive-{{ agent.id }}" class="min-h-[40px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-err hover:border-border-strong">Archive {{ agent.name }}</button></div>
+        {% include "agents/_confirm_archive_dialog.html" %}
+    {% endif %}
+</section>
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "core/errors/static.html" %}
+
+{% block title %}Bad request{% endblock %}
+{% block code %}Error 400{% endblock %}
+{% block heading %}That request didn't work{% endblock %}
+{% block message %}Something in the link or the form couldn't be read. Go back and try again.{% endblock %}
+
+{% block actions %}
+    <a href="/boards/" class="button">Go to your boards</a>
+{% endblock %}

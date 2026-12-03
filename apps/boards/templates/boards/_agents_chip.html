@@ -1,0 +1,35 @@
+{% comment %}
+K180 (Design v2, request 161): the agents chip next to Waiting on you,
+from get_board_summary's `unattended` (tasks/domain/agents_chip.py).
+K336: always there. Active (agents attend the board): neutral, green dot,
+when agents last ran. No agent activity for 6 h, agents off (no agent ever
+wrote here): amber (agents-chip-alert). K346: only the board's agents
+colour it; the cards waiting for an agent over 2 h are a grey secondary
+line in the popover (active and idle), each card wearing its own badge.
+The ▾ says it opens something. The button opens a non-modal popover with
+"Keep it running" (a modal, K196, its only way in on the board) and, while
+inactive, Dismiss/Later. boards/agents_chip.js: the popover, Dismiss kept
+per board in the browser until the next episode (data-dismiss-key; the
+chip turns neutral, data-dismissed), the one-time open on a board created
+from the form (data-auto-open), and the chip's motion. The container always renders, so
+the board's poll (/live) can swap it in or out of band; data-refresh-at
+(epoch seconds) is when time alone changes it, for tasks/live.js.
+Below 640px the container is static so the popover spans the top bar,
+and below 1024px the chip keeps only its dot (K408.2, K423: the
+switcher keeps its room); its label stays its name. There the gap goes
+too: the sr-only label is still a flex item, and the gap beside it
+pushed the dot 3px off centre (K428).
+{% endcomment %}<div id="agents-chip"{% if oob %} hx-swap-oob="true"{% endif %} class="flex-none sm:relative" data-board="{{ board.pk }}"{% if agents_refresh_at %} data-refresh-at="{{ agents_refresh_at|date:'U' }}"{% endif %}{% if agents_chip %} data-state="{{ agents_chip.state }}"{% if agents_chip.dismiss_key %} data-dismiss-key="{{ agents_chip.dismiss_key }}"{% endif %}{% if agents_chip_auto_open and not oob and agents_chip.dismiss %} data-auto-open{% endif %}{% endif %}>{% if agents_chip %}
+    <button type="button" id="agents-chip-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="agents-pop" class="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface px-2.5 py-[5px] text-[12.5px] font-semibold text-text-2 hover:border-border-strong hover:text-text max-lg:h-8 max-lg:w-8 max-lg:justify-center max-lg:gap-0 max-lg:p-0{% if agents_chip.state != 'active' %} agents-chip-alert{% endif %}" data-agents-chip-button>
+        <span class="agents-dot{% if agents_chip.state == 'off' %} agents-dot-off{% elif agents_chip.state == 'active' %} agents-dot-ok{% endif %}" aria-hidden="true"></span><span data-agents-chip-label><span class="max-lg:sr-only">{{ agents_chip.label }}</span></span><span class="agents-caret max-lg:hidden" aria-hidden="true">▾</span>
+    </button>
+    <div id="agents-pop" role="dialog" aria-labelledby="agents-pop-title" aria-describedby="agents-pop-body" hidden class="absolute inset-x-2 top-full z-40 mt-1 rounded-xl border border-border bg-surface p-3.5 text-[13px] leading-[1.45] shadow-[var(--shadow-lg)] sm:inset-x-auto sm:right-0 sm:mt-2 sm:w-[330px]">
+        <h2 id="agents-pop-title" class="mb-1 text-[13.5px] font-bold tracking-[-0.005em] text-text">{{ agents_chip.heading }}</h2>
+        <p id="agents-pop-body" class="mb-3 text-text-2">{{ agents_chip.body }}</p>
+        {% if agents_chip.cards %}<p class="-mt-1 mb-1.5 text-[12.5px] text-text-3" data-agents-waiting>{{ agents_chip.waiting }}</p><ul class="mb-3 flex flex-wrap gap-1.5" aria-label="Cards waiting for an agent">{% for card in agents_chip.cards %}<li><a href="{% url 'tasks:detail' card.task_id %}" hx-get="{% url 'tasks:detail' card.task_id %}" hx-target="#task-modal-slot" id="agents-card-{{ card.task_id }}" class="rounded-[var(--radius-sm)] bg-surface-2 px-[7px] py-0.5 font-mono text-xs font-semibold text-text-2 hover:text-text" data-agents-card>{{ card.key }}</a></li>{% endfor %}</ul>{% endif %}
+        <div class="flex flex-wrap gap-1.5">
+            <a href="{% url 'boards:keep_running' board.pk %}" hx-get="{% url 'boards:keep_running' board.pk %}" hx-target="#keep-running-slot" data-keep-running data-return-focus="#agents-chip-button" id="agents-keep-running" class="inline-flex items-center rounded-[var(--radius-sm)] border border-accent bg-accent px-[11px] py-1.5 text-[12.5px] font-semibold text-accent-text hover:bg-accent-hover">Keep it running</a>
+            {% if agents_chip.dismiss %}<button type="button" id="agents-dismiss" class="inline-flex items-center rounded-[var(--radius-sm)] border border-border bg-transparent px-[11px] py-1.5 text-[12.5px] font-semibold text-text-2 hover:bg-surface-2 hover:text-text" data-agents-dismiss>{{ agents_chip.dismiss }}</button>{% endif %}
+        </div>
+    </div>
+{% endif %}</div>

@@ -1,0 +1,43 @@
+{% comment %}
+The frame of the activation and reactivation emails (K322): the invitation
+email's (K141.2), on purpose, so no second email design exists. Inline
+styles and fixed light-theme colours, since email clients ignore <style>
+and CSS variables. The texts are Growth's, approved by the owner (K322, comment
+16352; K335). A text still waiting for approval goes in as a placeholder with
+the marker of apps/lifecycle/domain/emails.py (GROWTH_MARKER), and an email
+that still has one is never sent (has_placeholder).
+{% endcomment %}<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}{% endblock %}</title></head>
+<body style="margin:0;padding:24px 8px;background:#f4f4f6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e4e4e8;border-radius:14px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#18181b;">
+  <tr><td style="padding:28px 28px 8px;">
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td style="width:24px;height:24px;padding:0;background:#7c3aed;border-radius:7px;vertical-align:middle;">
+        {% comment %}Logo B (K116) without SVG, as in the invitation email.{% endcomment %}
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr>
+          <td style="width:8px;height:8px;background:#ffffff;border-radius:4px;font-size:0;line-height:0;">&nbsp;</td>
+          <td style="width:2px;font-size:0;line-height:0;">&nbsp;</td>
+          <td style="width:7px;height:8px;background:#ffffff;border-radius:2px;font-size:0;line-height:0;">&nbsp;</td>
+        </tr></table>
+      </td>
+      <td style="padding-left:8px;font-size:17px;font-weight:700;letter-spacing:-0.02em;">Symban</td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding:16px 28px 0;">
+    <h1 style="margin:0;font-size:20px;line-height:28px;font-weight:600;">{% block headline %}{% endblock %}</h1>
+    <p style="margin:12px 0 0;font-size:15px;line-height:22px;color:#52525b;">{% block body %}{% endblock %}</p>
+  </td></tr>
+  <tr><td style="padding:24px 28px 0;">
+    <a href="{{ link }}" style="display:inline-block;background:#7c3aed;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:6px;">{% block button %}{% endblock %}</a>
+  </td></tr>
+  <tr><td style="padding:20px 28px 0;font-size:13px;line-height:20px;color:#52525b;">
+    If the button doesn't work, paste this address into your browser:<br>
+    <a href="{{ link }}" style="color:#6d28d9;word-break:break-all;">{{ link }}</a>
+  </td></tr>
+  <tr><td style="padding:24px 28px 28px;">
+    <p style="margin:0;padding-top:16px;border-top:1px solid #e4e4e8;font-size:13px;line-height:20px;color:#6b6b74;">You're getting this because you have a Symban account. We only send this kind of note when a workspace looks inactive. Unsubscribing stops these reminders; password resets, invitations, and signup emails will still arrive. <a href="{{ unsubscribe_link }}" style="color:#6b6b74;text-decoration:underline;">Unsubscribe</a></p>
+  </td></tr>
+</table>
+</body>
+</html>

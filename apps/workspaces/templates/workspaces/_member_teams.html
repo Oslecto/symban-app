@@ -1,0 +1,7 @@
+{% comment %}K398.5: a person's teams, read only (request 464, default 9); changed on Teams. On the list's rows and the person's page (K420). Params: person, teams (MemberTeam each).{% endcomment %}<span class="mt-1 flex flex-wrap gap-1" aria-label="Teams of {{ person.display_name }}">
+    {% for team in teams %}
+        <span class="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 px-2 text-[11px] font-semibold leading-[18px] text-text-2">{% include "boards/_team_icon.html" %}{{ team.name }}{% if team.is_leader %} · Leader{% endif %}</span>
+    {% empty %}
+        <span class="text-[11.5px] text-text-3">No team</span>
+    {% endfor %}
+</span>

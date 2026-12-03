@@ -1,0 +1,90 @@
+{% extends "boards/settings_base.html" %}
+{% comment %}
+Settings › Card fields (K257.1, K409.1). Every button posts one edit; the view sends the
+board's whole field list through set_board_fields, the use case behind the MCP
+update_board(fields=[...]). Up to max_on_card fields show on the card; a long text field
+never does. "New field" is closed until asked for, and open again with a refused field
+(422) and what was typed. A removed field sent back as another type (confirm_drop, K444)
+comes back with the warning and a second form that posts it again with drop_old_values.
+Params: board, fields, on_card_count, max_on_card, field_types, new_field, field_error,
+confirm_drop.
+{% endcomment %}
+{% block section_title %}Card fields{% endblock %}
+{% block crumb %}{% include "boards/_crumb.html" with label="Card fields" href="" %}{% endblock %}
+{% block settings_content %}
+<div class="space-y-1">
+    <h1 id="board-settings-fields-heading" class="text-xl font-semibold tracking-[-0.02em] text-text">Card fields</h1>
+    <p class="text-[13.5px] text-text-2">Extra fields every card of {{ board.name }} can fill. People and agents see the same fields.</p>
+</div>
+<section id="card-fields" aria-labelledby="board-settings-fields-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    {% if fields %}
+        <ul class="divide-y divide-border" aria-label="Card fields of {{ board.name }}">
+            {% for field in fields %}
+                <li class="flex flex-col gap-2 py-2.5 first:pt-0 sm:flex-row sm:items-center">
+                    <span class="min-w-0 flex-1 text-[13.5px]">
+                        <b class="font-semibold text-text">{{ field.name }}</b>
+                        <small class="block truncate text-xs text-text-3">{{ field.type_label }}{% if field.options %} · {{ field.options|join:", " }}{% endif %}</small>
+                    </span>
+                    <form method="post" action="{% url 'boards:edit_card_field' board.pk field.key %}" class="flex flex-wrap items-center gap-1">
+                        {% csrf_token %}
+                        {% if field.type == "long_text" %}
+                            <span class="basis-full text-xs text-text-3 sm:mr-1 sm:basis-auto">Long text never shows on the card</span>
+                        {% elif field.on_card %}
+                            <button type="submit" name="action" value="off_card" aria-pressed="true" aria-label="Show {{ field.name }} on the card" class="min-h-11 rounded-[var(--radius-sm)] border border-accent bg-accent px-2 py-1 text-xs font-medium text-accent-text sm:min-h-0">On card</button>
+                        {% elif on_card_count >= max_on_card %}
+                            <button type="button" aria-pressed="false" disabled aria-label="Show {{ field.name }} on the card" title="Up to {{ max_on_card }} fields show on the card" class="min-h-11 rounded-[var(--radius-sm)] border border-border px-2 py-1 text-xs font-medium text-text-3 sm:min-h-0">On card</button>
+                        {% else %}
+                            <button type="submit" name="action" value="on_card" aria-pressed="false" aria-label="Show {{ field.name }} on the card" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-2 py-1 text-xs font-medium text-text-2 hover:border-border-strong sm:min-h-0">On card</button>
+                        {% endif %}
+                        <button type="submit" name="action" value="up" {% if forloop.first %}disabled{% endif %} aria-label="Move {{ field.name }} up" class="min-h-11 min-w-11 rounded-[var(--radius-sm)] border border-border bg-surface text-[13px] text-text-2 hover:border-border-strong disabled:text-text-3 sm:min-h-7 sm:min-w-7"><span aria-hidden="true">↑</span></button>
+                        <button type="submit" name="action" value="down" {% if forloop.last %}disabled{% endif %} aria-label="Move {{ field.name }} down" class="min-h-11 min-w-11 rounded-[var(--radius-sm)] border border-border bg-surface text-[13px] text-text-2 hover:border-border-strong disabled:text-text-3 sm:min-h-7 sm:min-w-7"><span aria-hidden="true">↓</span></button>
+                        <button type="submit" name="action" value="remove" aria-label="Remove {{ field.name }}" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-2 py-1 text-xs font-medium text-err hover:border-border-strong sm:min-h-0">Remove</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="text-xs text-text-3">{{ on_card_count }} of {{ max_on_card }} show on the card. A removed field keeps its values: add it again with the same name and type to bring them back. Added as another type, it starts empty and its old values are dropped.</p>
+    {% else %}
+        <p class="text-[13px] text-text-2">No fields yet.</p>
+    {% endif %}
+    <details id="new-field"{% if field_error %} open{% endif %} class="group border-t border-border pt-3">
+        <summary class="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text hover:bg-accent-hover group-open:border-border group-open:bg-surface group-open:text-text sm:min-h-[34px] [&::-webkit-details-marker]:hidden">New field</summary>
+        <form method="post" action="{% url 'boards:card_fields' board.pk %}" novalidate class="mt-3 flex flex-wrap items-end gap-2">
+            {% csrf_token %}
+            <div class="min-w-0 flex-[1_1_160px]">
+                <label for="new-field-name" class="mb-1 block text-xs font-semibold text-text-2">Field name</label>
+                <input id="new-field-name" name="name" value="{{ new_field.name|default:'' }}" maxlength="40" autocomplete="off" placeholder="e.g. Target date"
+                       {% if field_error %}autofocus aria-invalid="true" aria-describedby="new-field-error"{% endif %}
+                       class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text aria-[invalid=true]:border-err">
+            </div>
+            <div class="flex-[0_1_130px]">
+                <label for="new-field-type" class="mb-1 block text-xs font-semibold text-text-2">Type</label>
+                <select id="new-field-type" name="type" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2 py-[7px] text-[13px] text-text">
+                    {% for value, label in field_types %}
+                        <option value="{{ value }}"{% if new_field.type == value %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="min-w-0 basis-full">
+                <label for="new-field-options" class="mb-1 block text-xs font-semibold text-text-2">Options, for a select, separated by commas</label>
+                <input id="new-field-options" name="options" value="{{ new_field.options|default:'' }}" autocomplete="off" placeholder="Low, Medium, High"
+                       class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+            </div>
+            {% if field_error %}<p id="new-field-error" class="basis-full text-xs font-medium text-err" role="alert">{{ field_error }}</p>{% endif %}
+            <div class="flex basis-full justify-end">
+                <button type="submit" class="min-h-11 rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-0">Add field</button>
+            </div>
+        </form>
+        {% if confirm_drop %}
+            <form method="post" action="{% url 'boards:card_fields' board.pk %}" class="mt-2 flex justify-end">
+                {% csrf_token %}
+                <input type="hidden" name="name" value="{{ new_field.name }}">
+                <input type="hidden" name="type" value="{{ new_field.type }}">
+                <input type="hidden" name="options" value="{{ new_field.options|default:'' }}">
+                <input type="hidden" name="drop_old_values" value="1">
+                <button type="submit" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-err hover:border-border-strong sm:min-h-0">Drop the old values and add {{ new_field.name }}</button>
+            </form>
+        {% endif %}
+    </details>
+</section>
+{% endblock %}

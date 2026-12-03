@@ -1,0 +1,8 @@
+<div id="account-identity"{% if oob %} hx-swap-oob="true"{% endif %} class="mb-4 flex items-center gap-3 rounded-[var(--radius-lg)] border border-border bg-surface px-4 py-3.5" aria-label="Signed in as">
+    {% comment %}K219.3: the name is beside it, so the photo is decorative (alt="").{% endcomment %}
+    {% include "tasks/_avatar.html" with agent=False initials=person.initials color=person.color image_id=person_photo.image_id signal=None size="h-11 w-11 text-[15px]" %}
+    <div class="min-w-0">
+        <b class="block truncate text-[15px] text-text">{{ person.display_name }}</b>
+        {% if user.email %}<small class="block text-[12.5px] text-text-2"><span class="break-all">{{ user.email }}</span> · signs in with this email</small>{% endif %}
+    </div>
+</div>

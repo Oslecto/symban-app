@@ -1,0 +1,6 @@
+/* Input of the Tailwind build (scripts/tailwind.py, K90.2): the same three
+   layers the Play CDN injected. The output, core/static/css/tailwind.css, is
+   generated and not in git. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

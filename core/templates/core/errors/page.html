@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% comment %}
+K214: the error pages Django renders with the request (404, 403), in the
+centered card of the "Signed out" page. 400, 500 and the CSRF failure render
+without the request and use core/errors/static.html instead. Never show the
+exception's message: it can name ids that must not leak (a board of another
+workspace gets this very page).
+{% endcomment %}
+
+{% block content %}
+    <div class="grid min-h-[60vh] place-items-center">
+        <section class="w-full max-w-sm rounded-[var(--radius-lg)] border border-border bg-surface p-6 text-center shadow-[var(--shadow)]" aria-labelledby="error-title">
+            <div class="flex justify-center">{% include "core/includes/logo.html" %}</div>
+            <p class="mt-5 text-[11px] font-semibold uppercase tracking-[.06em] text-text-3">{% block code %}{% endblock %}</p>
+            <h1 id="error-title" class="mt-1.5 text-xl font-bold tracking-[-0.02em] text-text">{% block heading %}{% endblock %}</h1>
+            <p class="mt-2 text-sm text-text-2">{% block message %}{% endblock %}</p>
+            <div class="mt-5 flex flex-col items-center gap-2">{% block actions %}{% endblock %}</div>
+            {% block footer %}{% endblock %}
+        </section>
+    </div>
+{% endblock %}

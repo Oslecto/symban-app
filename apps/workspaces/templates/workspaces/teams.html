@@ -1,0 +1,65 @@
+{% extends "core/settings/base.html" %}
+
+{% comment %}
+Settings › Teams (K421, K409.7; K409 prototype v2 "Teams"): the workspace's teams, each row a
+link to the team's page (workspaces/team.html); nothing is edited here. An Owner creates a team
+in a short dialog (request 508, default 7): native command="show-modal", no JS; Cancel and ×
+close it. A refused name comes back here as a flash message.
+Params: page (TeamsPage; only teams and is_owner are read here).
+{% endcomment %}
+{% block title %}Teams · Settings · Symban{% endblock %}
+{% block settings_nav %}{% include "core/settings/_nav.html" with current="teams" %}{% endblock %}
+{% block crumb %}{% url 'core:settings' as settings_url %}{% include "boards/_crumb.html" with label="Settings" href=settings_url %}{% include "boards/_crumb.html" with label="Teams" %}{% endblock %}
+{% block settings_content %}
+<div class="flex flex-wrap items-start gap-3">
+    <div class="min-w-0 flex-1 space-y-1">
+        <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Teams</h1>
+        <p class="text-[13.5px] text-text-2">Group people so a board can open to a whole team. Leaders open and manage every board of their team.</p>
+    </div>
+    {% if page.is_owner %}
+        <button type="button" id="new-team" command="show-modal" commandfor="new-team-dialog" aria-haspopup="dialog"
+                class="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-[34px]">New team</button>
+    {% endif %}
+</div>
+{% if page.teams %}
+    <ul class="agents-rows rounded-[var(--radius)] border border-border bg-surface p-1" aria-label="Teams">
+        {% for team in page.teams %}
+            <li>
+                <a href="{% url 'workspaces:team' team.id %}" data-team="{{ team.id }}" class="agent-row grid-cols-[minmax(0,1fr)_auto]">
+                    <span class="min-w-0">
+                        <strong class="block truncate text-[13.5px] font-semibold text-text">{{ team.name }}</strong>
+                        <span class="block truncate text-[12.5px] text-text-2">{{ team.people }} {{ team.people|pluralize:"person,people" }} · {{ team.boards }} board{{ team.boards|pluralize }} · {% if team.leaders %}Leader{{ team.leaders|length|pluralize }}: {{ team.leaders|join:", " }}{% else %}no leader{% endif %}</span>
+                    </span>
+                    <span class="text-lg text-text-2" aria-hidden="true">›</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <div class="rounded-[var(--radius)] border border-dashed border-border-strong bg-surface px-4 py-4 text-[13px] text-text-2">
+        <p><strong class="font-semibold text-text">No teams yet.</strong> A team groups people, so a board can open to all of them at once.</p>
+    </div>
+{% endif %}
+{% if page.is_owner %}
+    <dialog id="new-team-dialog" class="agents-dialog" aria-labelledby="new-team-title">
+        <div class="agents-dialog-head">
+            <h2 id="new-team-title" class="flex-1 text-base font-bold text-text">New team</h2>
+            <form method="dialog"><button type="submit" aria-label="Close" class="agents-dialog-x">×</button></form>
+        </div>
+        <form method="post" action="{% url 'workspaces:create_team' %}" class="agents-dialog-body">
+            {% csrf_token %}
+            <div>
+                <label for="new-team-name" class="mb-1 block text-xs font-semibold text-text-2">Name</label>
+                <input id="new-team-name" name="name" required maxlength="80" placeholder="e.g. Sales" autofocus
+                       class="w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-[7px] text-[13px] text-text">
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" class="min-h-[40px] rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text">Create team</button>
+                <button type="submit" formmethod="dialog" formnovalidate class="min-h-[40px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-[13px] font-medium text-text hover:border-border-strong">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+{% else %}
+    <p class="text-xs text-text-2">Only a workspace Owner creates teams.</p>
+{% endif %}
+{% endblock %}

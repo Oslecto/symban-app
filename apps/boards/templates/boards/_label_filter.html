@@ -1,0 +1,142 @@
+{% comment %}
+The board's one Filter menu (K160, layout A): Hide subtasks (K82) on top,
+then the labels (K158.3), and one Clear filters for both. A <details
+data-menu> so Esc and an outside click close it (core/static/js/menu.js)
+and focus returns to the button. At 640px and below, boards/filter.js and
+app.css turn the panel into a bottom sheet and the button keeps only the
+funnel and the badge. `oob` is the live poll: the whole control swaps
+without touching the header around it. Each checkbox GETs its canonical
+URL (?subtasks=hide and ?labels= combine); hx-params="none" keeps htmx
+from adding the form's values to it. Without JS the form sends them and
+the board redirects to that URL. The badge counts each label, each card
+field and Hide subtasks as one filter, as the strip's chips do.
+
+Fields (K276.2, option B): the filters on, each with Edit and ×, then "+ Add
+field filter", which steps through the field list (data-field-step="pick")
+to the field's Apply form (data-field-form). Each form GETs the board with
+the rest of the view as hidden inputs; its radio f.<key> names the
+condition, and boards/field_filter.js disables the inputs of the others.
+The board redirects to the canonical URL (field_filter_query.py).
+{% endcomment %}<details id="board-filter" class="relative flex-none" data-menu data-filter{% if oob %} hx-swap-oob="true"{% endif %}>
+    <summary id="board-filter-button" aria-label="{% if filter_count %}Filter cards, {{ filter_count }} active{% else %}Filter cards{% endif %}" class="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-2.5 text-[12.5px] font-semibold text-text hover:bg-surface-2 [&::-webkit-details-marker]:hidden [[open]>&]:bg-surface-2 {% if filter_count %}border-accent{% else %}border-border-input{% endif %}">
+        <svg class="flex-none" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 2.5h11L8.5 7.5v4l-3 1.5V7.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span class="max-sm:sr-only">Filter</span>
+        {% if filter_count %}<b class="rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-text" aria-hidden="true">{{ filter_count }}</b>{% endif %}
+    </summary>
+    <button type="button" class="filter-scrim" data-filter-close tabindex="-1" aria-hidden="true"></button>
+    <div class="filter-panel" role="dialog" aria-labelledby="filter-title">
+        <div class="label-pop-head">
+            <span></span>
+            <h2 id="filter-title" class="m-0 text-center text-sm font-semibold text-text-2">Filter cards</h2>
+            <button type="button" class="label-icon-btn" data-filter-close aria-label="Close filter">×</button>
+        </div>
+        <form method="get" action="{{ filter_path }}" hx-params="none">
+            <fieldset class="filter-group">
+                <legend class="filter-legend">Subtasks</legend>
+                <label class="label-check">
+                    <input type="checkbox" id="filter-subtasks" name="subtasks" value="hide"{% if hide_subtasks %} checked{% endif %} hx-get="{{ subtasks_toggle_url }}" hx-trigger="change" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML">
+                    <span><b class="block text-[13px] font-semibold text-text">Hide subtasks</b><small class="mt-0.5 block text-xs text-text-2">Show only features (parent cards) and standalone cards.</small></span>
+                    <span class="ml-auto self-start text-[12.5px] tabular-nums text-text-3" aria-label="{{ subtask_count }} subtask{{ subtask_count|pluralize }}">{{ subtask_count }}</span>
+                </label>
+            </fieldset>
+            <fieldset class="filter-group mt-2 border-t border-border pt-2.5">
+                <legend class="filter-legend">Labels</legend>
+                <p class="mb-2 text-xs text-text-2">Show cards that have <b class="font-semibold text-text">any</b> of the selected labels.</p>
+                {% if not label_choices %}
+                    <p class="label-empty">This board has no labels yet. Add them from any card.</p>
+                {% else %}
+                    <ul class="label-list" aria-label="Labels on {{ board.name }}">
+                        {% for label in label_choices %}
+                            <li>
+                                <label class="label-check">
+                                    <input type="checkbox" id="filter-label-{{ label.id }}" name="labels" value="{{ label.id }}"{% if label.selected %} checked{% endif %} hx-get="{{ label.url }}" hx-trigger="change" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML">
+                                    {% include "tasks/_label_pill.html" with name=label.name color=label.color %}
+                                    <span class="ml-auto text-[12.5px] tabular-nums text-text-3" aria-label="{{ label.count }} card{{ label.count|pluralize }}">{{ label.count }}</span>
+                                </label>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </fieldset>
+            {% for name, value in field_pairs %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+            <noscript><button type="submit" class="mt-2 min-h-9 w-full rounded-[var(--radius-sm)] border border-border bg-surface text-[13px] font-medium text-text">Show cards</button></noscript>
+        </form>
+        {% if field_choices %}
+            <fieldset class="filter-group mt-2 border-t border-border pt-2.5" data-field-group>
+                <legend class="filter-legend">Fields</legend>
+                {% if not field_filter_count %}<p class="mb-1 px-1 text-xs text-text-2">No field filter yet.</p>{% endif %}
+                {% for choice in field_choices %}{% if choice.active %}
+                    <div class="flex min-h-9 items-center gap-1.5 rounded-lg py-1 pl-2 pr-1 hover:bg-surface-2">
+                        <p class="m-0 min-w-0 flex-1 break-words text-[13px]"><b>{{ choice.spec.name }}</b> <span>{{ choice.summary }}</span></p>
+                        <button type="button" class="min-h-8 flex-none rounded-[var(--radius-sm)] px-2 text-[12.5px] font-medium text-text-2 hover:bg-surface hover:text-text" data-field-open="{{ choice.spec.key }}" aria-label="Edit {{ choice.spec.name }} filter">Edit</button>
+                        <a id="field-remove-{{ choice.spec.key }}" href="{{ choice.remove_url }}" class="label-icon-btn flex-none" aria-label="Remove {{ choice.spec.name }} filter" hx-get="{{ choice.remove_url }}" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML">×</a>
+                    </div>
+                {% endif %}{% endfor %}
+                {% if field_filter_count < field_choices|length %}
+                    <button type="button" class="mt-1.5 flex min-h-9 w-full items-center gap-2 rounded-[var(--radius-sm)] border border-dashed border-border-strong bg-surface px-2.5 text-[13px] font-semibold text-accent-hover hover:bg-surface-2" data-field-open="pick">+ Add field filter</button>
+                {% endif %}
+            </fieldset>
+        {% endif %}
+        <div class="label-pop-foot">
+            {% if filter_count %}
+                <a href="{{ clear_filter_url }}" data-filter-clear class="flex min-h-9 w-full items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface text-[13px] font-medium text-text hover:border-border-strong" hx-get="{{ clear_filter_url }}" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML">Clear filters</a>
+            {% else %}
+                <button type="button" class="min-h-9 w-full rounded-[var(--radius-sm)] border border-border bg-surface text-[13px] font-medium text-text-3" disabled>Clear filters</button>
+            {% endif %}
+        </div>
+        {% if field_choices %}
+            <div class="field-step" data-field-step="pick" hidden>
+                <div class="label-pop-head">
+                    <button type="button" class="label-icon-btn" data-field-back aria-label="Back to filters">‹</button>
+                    <h2 class="m-0 text-center text-sm font-semibold text-text-2">Filter by field</h2>
+                    <button type="button" class="label-icon-btn" data-filter-close aria-label="Close filter">×</button>
+                </div>
+                <ul class="m-0 list-none p-0" aria-label="Fields of {{ board.name }}">
+                    {% for choice in field_choices %}{% if not choice.active %}
+                        <li><button type="button" class="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] font-semibold text-text hover:bg-surface-2" data-field-pick="{{ choice.spec.key }}" data-field-open="{{ choice.spec.key }}">{{ choice.spec.name }}<span class="ml-auto text-[11px] font-medium text-text-3">{{ choice.spec.type_label }}</span></button></li>
+                    {% endif %}{% endfor %}
+                </ul>
+            </div>
+            {% for choice in field_choices %}
+                <form method="get" action="{{ filter_path }}" class="field-step" data-field-form="{{ choice.spec.key }}" data-field-step="{{ choice.spec.key }}" hidden hx-get="{{ filter_path }}" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML">
+                    <div class="label-pop-head">
+                        <button type="button" class="label-icon-btn" data-field-back aria-label="Back">‹</button>
+                        <h2 id="field-title-{{ choice.spec.key }}" class="m-0 truncate text-center text-sm font-semibold text-text-2">{{ choice.spec.name }}</h2>
+                        <button type="button" class="label-icon-btn" data-filter-close aria-label="Close filter">×</button>
+                    </div>
+                    {% for name, value in choice.keep %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                    <div role="radiogroup" aria-labelledby="field-title-{{ choice.spec.key }}">
+                        {% for value, label in choice.conditions %}
+                            <label class="label-check"><input type="radio" name="f.{{ choice.spec.key }}" value="{{ value }}"{% if value == choice.condition %} checked{% endif %}>{{ label }}</label>
+                            {% if value == "in" %}
+                                <fieldset class="m-0 mb-1 ml-6 min-w-0 border-0 p-0" data-field-detail="in" aria-label="{{ choice.spec.name }} options">
+                                    {% for option in choice.spec.options %}<label class="label-check"><input type="checkbox" name="f.{{ choice.spec.key }}.in" value="{{ option }}"{% if option in choice.active.options %} checked{% endif %}>{{ option }}</label>{% endfor %}
+                                </fieldset>
+                            {% elif value == "has" %}
+                                <fieldset class="m-0 mb-1 ml-6 min-w-0 border-0 p-0" data-field-detail="has">
+                                    <input type="text" name="f.{{ choice.spec.key }}.has" value="{{ choice.active.text }}" maxlength="200" aria-label="{{ choice.spec.name }} contains" placeholder="Text to find" class="min-h-9 w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 text-[13px] text-text">
+                                </fieldset>
+                            {% elif value == "range" %}
+                                <fieldset class="m-0 mb-1 ml-6 min-w-0 border-0 p-0" data-field-detail="range">
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        {% if choice.spec.type == "date" %}
+                                            <label class="grid gap-0.5 text-[11.5px] font-semibold text-text-2">From<input type="date" name="f.{{ choice.spec.key }}.min" value="{{ choice.active.low|default_if_none:'' }}" class="min-h-9 w-full min-w-0 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 text-[13px] font-normal text-text"></label>
+                                            <label class="grid gap-0.5 text-[11.5px] font-semibold text-text-2">To<input type="date" name="f.{{ choice.spec.key }}.max" value="{{ choice.active.high|default_if_none:'' }}" class="min-h-9 w-full min-w-0 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 text-[13px] font-normal text-text"></label>
+                                        {% else %}
+                                            <label class="grid gap-0.5 text-[11.5px] font-semibold text-text-2">Min<input type="number" step="any" inputmode="decimal" name="f.{{ choice.spec.key }}.min" value="{{ choice.active.low|default_if_none:'' }}" class="min-h-9 w-full min-w-0 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 text-[13px] font-normal text-text"></label>
+                                            <label class="grid gap-0.5 text-[11.5px] font-semibold text-text-2">Max<input type="number" step="any" inputmode="decimal" name="f.{{ choice.spec.key }}.max" value="{{ choice.active.high|default_if_none:'' }}" class="min-h-9 w-full min-w-0 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 text-[13px] font-normal text-text"></label>
+                                        {% endif %}
+                                    </div>
+                                    <p class="m-0 mt-1 text-[11.5px] text-text-3">Leave one side empty for an open range.</p>
+                                </fieldset>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <div class="label-pop-foot">
+                        <button type="submit" class="min-h-9 w-full rounded-[var(--radius-sm)] border border-accent bg-accent text-[13px] font-semibold text-accent-text disabled:opacity-50" data-field-apply>Apply</button>
+                    </div>
+                </form>
+            {% endfor %}
+        {% endif %}
+    </div>
+</details>

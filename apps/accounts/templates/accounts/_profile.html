@@ -1,0 +1,16 @@
+<section id="account-profile" aria-labelledby="account-profile-heading" class="mb-4 rounded-[var(--radius-lg)] border border-border bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+    <h2 id="account-profile-heading" class="text-base font-semibold tracking-[-0.01em] text-text">Profile</h2>
+    <p class="mb-4 text-[13.5px] text-text-2">Your name appears on cards, comments and the account menu.</p>
+    <form method="post" action="{% url 'accounts:rename' %}" hx-post="{% url 'accounts:rename' %}" hx-target="#account-profile" hx-swap="outerHTML">
+        {% csrf_token %}
+        <div class="mb-3.5 max-w-[440px]">
+            <label for="account-name" class="mb-1.5 block text-[13px] font-semibold text-text">Name</label>
+            <input id="account-name" name="name" type="text" autocomplete="name" required maxlength="150" value="{{ name }}"{% if error %} aria-invalid="true" aria-describedby="account-name-error"{% endif %} class="min-h-[38px] w-full rounded-[var(--radius-sm)] border bg-surface px-[11px] text-text {% if error %}border-err{% else %}border-border-input{% endif %}">
+            {% if error %}<p id="account-name-error" role="alert" class="mt-1.5 text-[12.5px] font-medium text-err">{{ error }}</p>{% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="submit" class="min-h-[34px] w-full rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-[13px] font-medium text-accent-text sm:w-auto">Save name</button>
+            {% if saved %}<span role="status" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ok"><span aria-hidden="true">✓</span> Name saved</span>{% endif %}
+        </div>
+    </form>
+</section>

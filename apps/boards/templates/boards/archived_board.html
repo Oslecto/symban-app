@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ board.name }} · Archived · Symban{% endblock %}
+{% comment %}
+K157.6 (K157 Solução proposta, item 5): an archived board's old link, its own or a
+task's, opens this summary instead of the board. What it holds, who archived it and
+when, and "Restore board" (update_board archived: false, back to the board with a
+toast). No read-only board here. Params: board (ArchivedBoard), columns, agents,
+integrations (counts).
+{% endcomment %}
+{% block content %}
+<section class="page-fade mx-auto max-w-lg space-y-4">
+    <a href="{% url 'boards:manage' %}?tab=archived" class="text-[13px] text-text-2 hover:text-text"><span aria-hidden="true">← </span>Archived boards</a>
+    <section aria-labelledby="archived-board-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+        <div class="flex flex-wrap items-center gap-2">
+            <h1 id="archived-board-heading" class="min-w-0 break-words text-xl font-semibold tracking-[-0.02em] text-text">{{ board.name }}</h1>
+            <span class="agent-badge">Archived</span>
+        </div>
+        <p class="text-[13px] text-text-2">{% include "boards/_archived_on.html" %}</p>
+        <ul class="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-text" aria-label="What the board holds">
+            <li>{{ board.task_count }} task{{ board.task_count|pluralize }}</li>
+            <li>{{ columns }} column{{ columns|pluralize }}</li>
+            <li>{{ agents }} agent{{ agents|pluralize }}</li>
+            <li>{{ integrations }} integration{{ integrations|pluralize }}</li>
+        </ul>
+        <p class="text-[13px] text-text-2">It sends no work to its agents, its integrations take nothing and it takes no change until you restore it. Restoring brings it back as it was.</p>
+        <form method="post" action="{% url 'boards:unarchive' board.id %}" class="flex justify-end">
+            {% csrf_token %}
+            <button type="submit" class="min-h-11 rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-0">Restore board</button>
+        </form>
+    </section>
+</section>
+{% endblock %}

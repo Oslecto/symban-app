@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% comment %}
+K419 (K409.5), the workspace's "Settings" hub (K409 prototype v2, alternative A, request 508,
+defaults 2 and 8): the layout Boards, Members, Teams, Connect AI and Account settings extend.
+The same shell as a board's settings (boards/settings_base.html, K409.1), with a nav of the
+workspace only: from md up a breadcrumb next to the brand (Settings › <page>) and the nav
+beside content up to 720px. Below md the nav hides: the index (core/settings/index.html) is
+the hub's home, and each page goes back to it with "‹ Settings". Reports is not in the hub.
+Blocks: title ("<page> · Settings · Symban"), settings_nav (the nav,
+core/settings/_nav.html with current: "boards", "members", "teams", "connect", "account";
+subpage on a page under one, as a team), crumb (the breadcrumb after "Settings",
+boards/_crumb.html each), back (the phone's way back), settings_content.
+{% endcomment %}
+{% block title %}Settings · Symban{% endblock %}
+{% block header_brand %}
+    {{ block.super }}
+    <nav aria-label="Breadcrumb" class="hidden min-w-0 items-center gap-1.5 border-l border-border pl-2.5 text-[13.5px] text-text-2 md:flex">
+        {% block crumb %}<span aria-current="page" class="truncate font-semibold text-text">Settings</span>{% endblock %}
+    </nav>
+{% endblock %}
+{% block content %}
+<div class="mx-auto grid max-w-[1080px] gap-10 md:grid-cols-[13rem_minmax(0,1fr)]">
+    {% block settings_nav %}{% include "core/settings/_nav.html" %}{% endblock %}
+    <section class="page-fade min-w-0 max-w-[720px] space-y-4">
+        {% block back %}<a href="{% url 'core:settings' %}" class="inline-flex min-h-11 items-center text-[13px] font-medium text-text-2 hover:text-text md:hidden">‹ Settings</a>{% endblock %}
+        {% block settings_content %}{% endblock %}
+    </section>
+</div>
+{% endblock %}

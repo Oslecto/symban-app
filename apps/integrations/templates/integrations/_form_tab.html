@@ -1,0 +1,111 @@
+{% comment %}
+The Form tab of a public form (K135.3, K140 prototype screen 2): the page's
+texts, its fields (the three fixed ones, then up to 8 extras), the column
+new tasks go to and what repeats do, with a live preview of the page and
+of the task a request makes. The whole form posts to save
+(update_integration); Add field and Remove save it with that change. Every
+edit also asks for the preview (htmx, preview_integration, which changes
+nothing); the Preview button does the same without JS. Each field's label
+(and a choice's options) sits in a <details> opened by its Edit.
+The first, visually hidden submit button makes Enter save, not remove the
+first extra (the browser presses a form's first submit button).
+Params: integration, form_values, fixed_fields, extra_fields, field_kinds,
+columns, typed_column_id, form_error, shown_form, preview, preview_error.
+{% endcomment %}<form method="post" action="{% url 'integrations:form' integration.id %}" class="integration-section form-config" novalidate
+      hx-post="{% url 'integrations:form_preview' integration.id %}" hx-trigger="input delay:300ms" hx-target="#form-preview" hx-swap="innerHTML" hx-sync="this:replace">
+    {% csrf_token %}
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Save form</button>
+    {% if form_error %}<p id="form-error" role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">{{ form_error }}</p>{% endif %}
+    <div class="integration-split">
+        <div class="flex min-w-0 flex-col gap-4">
+            <div>
+                <label for="form-title" class="mb-1 block text-xs font-semibold text-text-2">Form title</label>
+                <input id="form-title" name="title" value="{{ form_values.title }}" maxlength="100" class="ai-input w-full">
+            </div>
+            <div>
+                <label for="form-intro" class="mb-1 block text-xs font-semibold text-text-2">Intro <span class="font-normal">(optional)</span></label>
+                <textarea id="form-intro" name="intro" rows="2" maxlength="500" class="ai-input w-full">{{ form_values.intro }}</textarea>
+            </div>
+            <fieldset>
+                <legend class="mb-1 text-xs font-semibold text-text-2">Fields</legend>
+                <ul class="form-fields">
+                    {% for field in fixed_fields %}
+                        <li class="form-field">
+                            <span class="form-field-name">
+                                <strong>{{ field.label }}</strong>
+                                <span>{{ field.kind_label }} · {{ field.becomes }}</span>
+                            </span>
+                            {% if field.key == "subject" %}
+                                <span class="text-xs text-text-2">Always required</span>
+                            {% else %}
+                                <label class="form-field-check"><input type="checkbox" name="{{ field.key }}_required"{% if field.required %} checked{% endif %}> Required</label>
+                            {% endif %}
+                            <details class="form-field-edit"{% if form_error %} open{% endif %}>
+                                <summary class="ai-btn">Edit<span class="sr-only"> {{ field.label }}</span></summary>
+                                <div class="form-field-panel">
+                                    <label for="form-{{ field.key }}-label" class="mb-1 block text-xs font-semibold text-text-2">Label</label>
+                                    <input id="form-{{ field.key }}-label" name="{{ field.key }}_label" value="{{ field.label }}" maxlength="60" class="ai-input w-full">
+                                </div>
+                            </details>
+                        </li>
+                    {% endfor %}
+                    {% for field in extra_fields %}
+                        <li class="form-field">
+                            <input type="hidden" name="extra-{{ field.index }}-kind" value="{{ field.kind }}">
+                            <span class="form-field-name">
+                                <strong>{{ field.label }}</strong>
+                                <span>{{ field.kind_label }}{% if field.kind == "choice" %} · {{ field.option_count }} option{{ field.option_count|pluralize }}{% endif %}</span>
+                            </span>
+                            <label class="form-field-check"><input type="checkbox" name="extra-{{ field.index }}-required"{% if field.required %} checked{% endif %}> Required</label>
+                            <details class="form-field-edit"{% if form_error %} open{% endif %}>
+                                <summary class="ai-btn">Edit<span class="sr-only"> {{ field.label }}</span></summary>
+                                <div class="form-field-panel">
+                                    <label for="form-extra-{{ field.index }}-label" class="mb-1 block text-xs font-semibold text-text-2">Label</label>
+                                    <input id="form-extra-{{ field.index }}-label" name="extra-{{ field.index }}-label" value="{{ field.label }}" maxlength="60" class="ai-input w-full">
+                                    {% if field.kind == "choice" %}
+                                        <label for="form-extra-{{ field.index }}-options" class="mb-1 mt-3 block text-xs font-semibold text-text-2">Options <span class="font-normal">(one per line)</span></label>
+                                        <textarea id="form-extra-{{ field.index }}-options" name="extra-{{ field.index }}-options" rows="4" class="ai-input w-full">{{ field.options }}</textarea>
+                                    {% endif %}
+                                </div>
+                            </details>
+                            <button type="submit" name="remove" value="{{ field.index }}" class="ai-btn ai-btn-ghost">Remove<span class="sr-only"> {{ field.label }}</span></button>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <label for="form-add-kind" class="sr-only">Type of the new field</label>
+                    <select id="form-add-kind" name="add_kind" class="rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                        {% for value, label in field_kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" name="add_field" value="1" class="ai-btn">Add field</button>
+                    <span class="text-xs text-text-2">Up to 8 extra fields.</span>
+                </div>
+            </fieldset>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="form-column" class="mb-1 block text-xs font-semibold text-text-2">New tasks go to</label>
+                    <select id="form-column" name="column_id" aria-describedby="form-column-hint" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                        {% for column in columns %}<option value="{{ column.id }}"{% if typed_column_id and column.id == typed_column_id or not typed_column_id and column.id == integration.column_id %} selected{% endif %}>{{ column.name }}</option>{% endfor %}
+                    </select>
+                    <p id="form-column-hint" class="mt-1 text-xs text-text-2">No agent is assigned, so nothing starts on its own.</p>
+                </div>
+                <div>
+                    <label for="form-success" class="mb-1 block text-xs font-semibold text-text-2">After sending, show</label>
+                    <textarea id="form-success" name="success" rows="2" maxlength="500" class="ai-input w-full">{{ form_values.success }}</textarea>
+                </div>
+            </div>
+            <label class="form-field-check items-start">
+                <input type="checkbox" name="group_repeats" aria-describedby="form-repeats-hint"{% if form_values.group_repeats %} checked{% endif %}>
+                <span><span class="block text-[13px] font-medium text-text">Same email and subject: comment on its task</span><span id="form-repeats-hint" class="block text-xs text-text-2">Off: every request is a new task.</span></span>
+            </label>
+        </div>
+        <div class="flex min-w-0 flex-col gap-2">
+            <p class="text-xs font-semibold text-text-2">Preview</p>
+            <div id="form-preview" class="integration-preview" aria-live="polite">{% include "integrations/_form_preview.html" %}</div>
+        </div>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+        <button type="submit" formaction="{% url 'integrations:form_preview' integration.id %}" class="ai-btn" data-no-js-only>Preview</button>
+        <button type="submit" class="ai-btn ai-btn-primary">Save form</button>
+    </div>
+</form>

@@ -1,0 +1,27 @@
+{% comment %}
+Archive / Restore in the task modal's Actions (#20, v6 "🗄 Archive" / "↺ Restore").
+Posts with htmx and swaps itself; the answer also carries, out of band, the
+live-region status, the archived note at the top of the modal, "Move to"
+(a hint while archived) and the timeline. Without JS the POST goes back to
+the board. A parent asks first, since its subtasks go with it (K54.2).
+{% endcomment %}
+<div id="task-archive">
+    {% if task.archived %}
+        <form method="post" action="{% url 'tasks:unarchive' task.id %}" hx-post="{% url 'tasks:unarchive' task.id %}" hx-target="#task-archive" hx-swap="outerHTML">
+            {% csrf_token %}
+            <button type="submit" id="task-archive-button" class="w-full rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1.5 text-left text-xs font-medium text-text hover:border-border-strong"><span aria-hidden="true">↺ </span>Restore to the board</button>
+        </form>
+    {% else %}
+        <form method="post" action="{% url 'tasks:archive' task.id %}" hx-post="{% url 'tasks:archive' task.id %}" hx-target="#task-archive" hx-swap="outerHTML"{% if task.archive_confirmation %} hx-confirm="{{ task.archive_confirmation }}"{% endif %}>
+            {% csrf_token %}
+            <button type="submit" id="task-archive-button" aria-describedby="task-archive-hint" class="w-full rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1.5 text-left text-xs font-medium text-text hover:border-border-strong">Archive</button>
+            <p id="task-archive-hint" class="mt-1 text-[11.5px] text-text-3">Hides it from the board; restore it from “Archived”.</p>
+        </form>
+    {% endif %}
+</div>
+{% if status %}
+    <span id="task-modal-status" hx-swap-oob="innerHTML">{{ status }}</span>
+    {% include "tasks/_archived_note.html" with oob=True %}
+    <div id="move-to-slot" hx-swap-oob="true">{% include "tasks/_move_to.html" with status="" timeline_oob=None %}</div>
+{% endif %}
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% endif %}

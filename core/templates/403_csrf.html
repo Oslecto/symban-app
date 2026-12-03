@@ -1,0 +1,11 @@
+{% extends "core/errors/static.html" %}
+
+{% block title %}Form expired{% endblock %}
+{% block code %}Error 403{% endblock %}
+{% block heading %}This form expired{% endblock %}
+{% block message %}The page was open for too long, or your browser blocked cookies. Go back, reload the page and send it again.{% endblock %}
+
+{% block actions %}
+    <button type="button" class="button" onclick="history.back()">Go back</button>
+    <a href="/boards/" class="link">Go to your boards</a>
+{% endblock %}

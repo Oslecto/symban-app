@@ -1,0 +1,25 @@
+{% comment %}
+One field of the public form (K135.2). Params: field (name, label, kind,
+required, options, value, error, maxlength, autofocus). An error marks the
+control (aria-invalid) and is read with it (aria-describedby).
+{% endcomment %}<div>
+    <label for="f-{{ field.name }}" class="mb-1 block text-xs font-semibold text-text-2">{{ field.label }}{% if not field.required %} <span class="font-normal text-text-3">(optional)</span>{% endif %}</label>
+    {% with control_class="w-full rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-base text-text sm:text-sm" %}
+        {% if field.kind == "long_text" %}
+            <textarea id="f-{{ field.name }}" name="{{ field.name }}" rows="4" maxlength="{{ field.maxlength }}"{% if field.required %} required{% endif %}{% if field.error %} aria-invalid="true" aria-describedby="f-{{ field.name }}-error"{% endif %}{% if field.autofocus %} autofocus{% endif %}
+                      class="{{ control_class }} min-h-[96px] resize-y {% if field.error %}border-err{% else %}border-border-input{% endif %}">{{ field.value }}</textarea>
+        {% elif field.kind == "choice" %}
+            <select id="f-{{ field.name }}" name="{{ field.name }}"{% if field.required %} required{% endif %}{% if field.error %} aria-invalid="true" aria-describedby="f-{{ field.name }}-error"{% endif %}{% if field.autofocus %} autofocus{% endif %}
+                    class="{{ control_class }} {% if field.error %}border-err{% else %}border-border-input{% endif %}">
+                <option value="">Choose one</option>
+                {% for option in field.options %}<option{% if option == field.value %} selected{% endif %}>{{ option }}</option>{% endfor %}
+            </select>
+        {% else %}
+            <input id="f-{{ field.name }}" name="{{ field.name }}" value="{{ field.value }}" maxlength="{{ field.maxlength }}"
+                   {% if field.kind == "email" %}type="email" autocomplete="email" autocapitalize="none" spellcheck="false"{% else %}type="text"{% endif %}{% if field.required %} required{% endif %}{% if field.error %} aria-invalid="true" aria-describedby="f-{{ field.name }}-error"{% endif %}{% if field.autofocus %} autofocus{% endif %}
+                   class="{{ control_class }} {% if field.error %}border-err{% else %}border-border-input{% endif %}">
+        {% endif %}
+    {% endwith %}
+    {% if field.error %}<p id="f-{{ field.name }}-error" class="mt-1 text-xs text-err">{{ field.error }}</p>{% endif %}
+    {% if field.name == "email" %}<p class="mt-1 text-xs text-text-3">Only the team that receives this form sees it.</p>{% endif %}
+</div>

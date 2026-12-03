@@ -1,0 +1,11 @@
+{% comment %}
+The only way into labels when the card has none (K158.2). It stays once
+the card has labels too: the pills under the title are the other way in.
+{% endcomment %}
+<section id="add-to-card" aria-labelledby="add-to-card-title" class="space-y-2">
+    <h3 id="add-to-card-title" class="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">Add to card</h3>
+    <button type="button" id="labels-rail" data-labels-open aria-haspopup="dialog" aria-expanded="false" aria-controls="labels-popover" hx-get="{% url 'tasks:labels' task.id %}" hx-target="#labels-popover" hx-swap="innerHTML" class="flex min-h-9 w-full items-center gap-2 rounded-lg border-0 bg-surface-2 px-2.5 py-2 text-left text-[13px] font-medium text-text hover:bg-surface">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/></svg>
+        Labels
+    </button>
+</section>

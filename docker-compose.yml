@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: kanban-db
+    environment:
+      POSTGRES_DB: kanban
+      POSTGRES_USER: kanban
+      POSTGRES_PASSWORD: kanban
+    ports:
+      - "5434:5432"  # 5434 on the host: 5432/5433 are taken by other local projects
+    volumes:
+      - kanban-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kanban -d kanban"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional (K38.5): live board updates across web processes. Without it,
+  # the dev settings use an in-memory layer (one process only).
+  redis:
+    image: redis:7-alpine
+    container_name: kanban-redis
+    ports:
+      - "6380:6379"  # 6380 on the host, next to the db's 5434
+
+volumes:
+  kanban-db-data:

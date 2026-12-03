@@ -1,0 +1,40 @@
+{% comment %}
+The labels popover (K158.2): search, a checkbox per board label, a pencil
+to edit, and create. At 640px and below, labels.js turns it into a bottom
+sheet. `return_focus` is where focus goes after this swap.
+{% endcomment %}
+{% if mode == "create" or mode == "edit" %}
+    {% include "tasks/_label_form.html" %}
+{% else %}
+<div class="label-pop" role="dialog" aria-labelledby="label-pop-title" data-return-focus="{{ return_focus }}">
+    <div class="label-pop-head">
+        <span></span>
+        <h2 id="label-pop-title" class="m-0 text-center text-sm font-semibold text-text-2">Labels</h2>
+        <button type="button" class="label-icon-btn" data-labels-close aria-label="Close labels">×</button>
+    </div>
+    {% if error %}<p class="label-error" role="alert"><span aria-hidden="true">⚠</span> {{ error }}</p>{% endif %}
+    <label class="sr-only" for="label-search">Search labels</label>
+    <input type="search" id="label-search" placeholder="Search labels…" autocomplete="off" aria-describedby="label-list-caption"{% if return_focus == "label-search" %} autofocus{% endif %}>
+    <p class="label-caption" id="label-list-caption">Labels on {{ board_name }}</p>
+    {% if not tags %}<p class="label-empty">This board has no labels yet. Create the first one to mark and filter cards.</p>{% endif %}
+    <p id="label-no-match" class="label-empty" hidden role="status"></p>
+    <ul class="label-list" aria-label="Board labels">
+        {% for tag in tags %}
+            <li data-label-name="{{ tag.name }}">
+                <form method="post" action="{% url 'tasks:label_toggle' task.id tag.id %}" hx-post="{% url 'tasks:label_toggle' task.id tag.id %}" hx-target="#labels-popover" hx-swap="innerHTML" hx-trigger="change">
+                    {% csrf_token %}
+                    <label class="label-check">
+                        <input type="hidden" name="attached" value="0">
+                        {% with check_id=tag.id|stringformat:"s" %}<input type="checkbox" id="label-check-{{ tag.id }}" name="attached" value="1"{% if tag.id in selected %} checked{% endif %}{% if return_focus == "label-check-"|add:check_id %} autofocus{% endif %}>{% endwith %}
+                        {% include "tasks/_label_pill.html" with name=tag.name color=tag.color %}
+                    </label>
+                </form>
+                <a href="{% url 'tasks:label_edit' task.id tag.id %}" class="label-icon-btn" aria-label="Edit label {{ tag.name }}" hx-get="{% url 'tasks:label_edit' task.id tag.id %}" hx-target="#labels-popover" hx-swap="innerHTML"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></a>
+            </li>
+        {% endfor %}
+    </ul>
+    <div class="label-pop-foot">
+        <button type="button" id="label-create" class="min-h-9 w-full rounded-[var(--radius-sm)] border border-border bg-surface text-[13px] font-medium text-text hover:border-border-strong" hx-get="{% url 'tasks:label_new' task.id %}" hx-target="#labels-popover" hx-swap="innerHTML" hx-vals="js:{name: (document.getElementById('label-search') || {}).value || ''}">Create a new label</button>
+    </div>
+</div>
+{% endif %}

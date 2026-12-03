@@ -1,0 +1,12 @@
+{% autoescape off %}Connect your first agent
+
+Symban is a board you share with your AI agents. To get started, connect an agent over MCP, then tell it: Help me set up my process in Symban. It will ask a few questions and, once you confirm, set up the board and write the first card.
+
+Connect your first agent:
+{{ link }}
+
+--
+You're getting this because you have a Symban account. We only send this kind of note when a workspace looks inactive. Unsubscribing stops these reminders; password resets, invitations, and signup emails will still arrive.
+Unsubscribe: {{ unsubscribe_link }}
+Symban
+{% endautoescape %}

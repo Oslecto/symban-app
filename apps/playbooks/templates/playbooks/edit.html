@@ -1,0 +1,68 @@
+{% extends "boards/settings_base.html" %}
+{% load static rich_text %}
+{% block title %}{{ doc.edit_title }} · Symban{% endblock %}
+{% block extra_head %}{{ block.super }}<script src="{% static 'playbooks/editor.js' %}" defer></script>{% endblock %}
+{% comment %}
+Edit page (K44.2), its own page and a plain POST: no inline_edit.js, so a
+long text is never saved by an accidental blur. `base_version` is the
+version the text was based on (the compare and set). Write | Preview are
+two tabs (K126) that are submit buttons: Preview re-renders this page with
+the text rendered in place of the field (still in the form, hidden, so Save
+saves what was typed), Write brings the field back; neither saves. On a 422
+(too long) or 409 (someone saved first) the typed text stays in the field.
+editor.js only keeps the character counter current; js/send_keys.js adds
+Cmd+Enter (Mac) / Ctrl+Enter and its hint (K362).
+{% endcomment %}
+{% comment %}K409.2, K409.3: in a board's settings, the breadcrumb after the board and no phone back link of the layout: the page has its own.{% endcomment %}
+{% block crumb %}{% for label, href in doc.crumbs %}{% include "boards/_crumb.html" %}{% endfor %}{% include "boards/_crumb.html" with label=doc.label href=doc.read_url %}{% include "boards/_crumb.html" with label="Edit" href="" %}{% endblock %}
+{% block back %}{% endblock %}
+{% block settings_content %}
+<div class="space-y-1.5">
+    <a href="{{ doc.read_url }}" class="text-[13px] text-text-2 hover:text-text"><span aria-hidden="true">← </span>Back to {{ doc.noun }}</a>
+    <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">{{ doc.edit_title }}</h1>
+    <p class="text-[13.5px] text-text-2">{% if doc.section != "agents" %}<span class="font-medium text-text">{{ doc.board.name }}</span> · {% endif %}{% if base_version %}Based on version {{ base_version }}{% else %}First version{% endif %}</p>
+</div>
+{% if preview and content|length > doc.max_length %}
+    {% comment %}Preview saves nothing, but says now what Save would refuse (the 422's numbers).{% endcomment %}
+    <div id="doc-error" role="alert" class="flex items-start gap-2 rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">
+        <span aria-hidden="true" class="font-bold">!</span>
+        <span>The {{ doc.noun }} must be at most {{ doc.max_length|floatformat:"0g" }} characters. Yours has {{ content|length|floatformat:"0g" }}, so saving it will be refused.</span>
+    </div>
+{% endif %}
+{% if too_long or conflict %}
+    <div id="doc-error" role="alert" class="flex items-start gap-2 rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">
+        <span aria-hidden="true" class="font-bold">!</span>
+        {% if too_long %}
+            <span>The {{ doc.noun }} must be at most {{ too_long.limit|floatformat:"0g" }} characters. Yours has {{ too_long.length|floatformat:"0g" }}. Nothing was saved.</span>
+        {% else %}
+            <span>The {{ doc.noun }} changed while you were editing (now version {{ conflict.version }}, by {{ conflict.author.name }}). Your text was not saved and is still below. <a href="{{ doc.read_url }}" target="_blank" rel="noopener" class="font-medium underline">Open the latest version in a new tab</a> to compare; saving again replaces it with your text.</span>
+        {% endif %}
+    </div>
+{% endif %}
+<form method="post" action="{{ doc.edit_url }}" class="space-y-3" data-doc-editor data-send-shortcut>
+    {% csrf_token %}
+    <input type="hidden" name="base_version" value="{{ base_version }}">
+    <div role="group" aria-label="Editor view" class="doc-seg">
+        <button type="submit" name="action" value="write" aria-pressed="{% if preview %}false{% else %}true{% endif %}">Write</button>
+        <button type="submit" name="action" value="preview" aria-pressed="{% if preview %}true{% else %}false{% endif %}">Preview</button>
+    </div>
+    <div data-pane="write"{% if preview %} hidden{% endif %}>
+        <label for="doc-content" class="sr-only">{{ doc.title }} (Markdown)</label>
+        <textarea id="doc-content" name="content" rows="18" aria-describedby="{% if too_long or conflict or preview and content|length > doc.max_length %}doc-error {% endif %}doc-count doc-keys"{% if too_long or preview and content|length > doc.max_length %} aria-invalid="true"{% endif %}
+                  class="doc-editor block w-full resize-y rounded-[var(--radius)] border border-border-input bg-surface px-3.5 py-3 font-mono text-[13px] leading-[1.55] text-text">
+{{ content }}</textarea>
+    </div>
+    {% if preview %}
+        <div data-pane="preview" class="doc-card">
+            {% if content %}<div class="md doc-text">{{ content|markdown }}</div>{% else %}<p class="text-[13px] text-text-3">Nothing to preview: the {{ doc.noun }} would be empty.</p>{% endif %}
+        </div>
+    {% endif %}
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <p class="text-xs text-text-3"><span id="doc-count"><span data-doc-count>{{ content|length|floatformat:"0g" }}</span> / {{ doc.max_length|floatformat:"0g" }} characters</span> · <span id="doc-keys">Markdown · <span data-send-keys>Ctrl+Enter</span> to save</span>{% if preview %} · <span class="font-medium text-text-2">Preview, not saved</span>{% endif %}</p>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ doc.read_url }}" class="inline-flex min-h-[38px] items-center rounded-[var(--radius-sm)] px-3 text-[13px] font-medium text-text-2 hover:bg-surface-2 hover:text-text">Cancel</a>
+            <button type="submit" name="action" value="save" data-send-shortcut-button class="ai-btn-primary min-h-[38px] font-semibold">Save</button>
+        </div>
+    </div>
+</form>
+{% endblock %}

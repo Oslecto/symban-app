@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}{% if task %}{{ task.key }} — {{ task.title }} · {% endif %}{{ board.name }} · Symban{% endblock %}
+
+{% block extra_head %}
+    {% load static %}
+    <script src="{% static 'boards/switcher.js' %}" defer></script>
+    <script src="{% static 'boards/new_board.js' %}" defer></script>
+    <script src="{% static 'tasks/sending.js' %}" defer></script>
+    <script src="{% static 'tasks/choices.js' %}" defer></script>
+    <script src="{% static 'tasks/add_task.js' %}" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" defer></script>
+    <script src="{% static 'tasks/drag.js' %}" defer></script>
+    <script src="{% static 'tasks/subtasks.js' %}" defer></script>
+    <script src="{% static 'boards/columns.js' %}" defer></script>
+    <script src="{% static 'tasks/modal_bar.js' %}" defer></script>
+    <script src="{% static 'tasks/modal.js' %}" defer></script>
+    <script src="{% static 'tasks/labels.js' %}" defer></script>
+    <script src="{% static 'boards/filter.js' %}" defer></script>
+    <script src="{% static 'boards/field_filter.js' %}" defer></script>
+    <script src="{% static 'boards/board_search.js' %}" defer></script>
+    <script src="{% static 'js/toast.js' %}" defer></script>
+    <script src="{% static 'boards/htmx_errors.js' %}" defer></script>
+    <script src="{% static 'tasks/inline_edit.js' %}" defer></script>
+    <script src="{% static 'tasks/card_field.js' %}" defer></script>
+    <script src="{% static 'tasks/checklist.js' %}" defer></script>
+    <script src="{% static 'tasks/comment.js' %}" defer></script>
+    <script src="{% static 'tasks/mentions.js' %}" defer></script>
+    <script src="{% static 'tasks/attachments.js' %}" defer></script>
+    <script src="{% static 'tasks/viewer.js' %}" defer></script>
+    <script src="{% static 'tasks/beside.js' %}" defer></script>
+    <script src="{% static 'tasks/quote.js' %}" defer></script>
+    <script src="{% static 'tasks/compact.js' %}" defer></script>
+    <script src="{% static 'boards/agents_chip.js' %}" defer></script>
+    <script src="{% static 'boards/setup_banner.js' %}" defer></script>
+    <script src="{% static 'boards/context_strip.js' %}" defer></script>
+    <script src="{% static 'agents/copy.js' %}" defer></script>
+    <script src="{% static 'boards/keep_running.js' %}" defer></script>
+    <script src="{% static 'tasks/motion.js' %}" defer></script>
+    <script src="{% static 'tasks/who_tip.js' %}" defer></script>
+    <script src="{% static 'tasks/live_status.js' %}" defer></script>
+    <script src="{% static 'tasks/live.js' %}" defer></script>
+    {% comment %}K232.2, K241: browser notifications and the chime for the open board, with or without a card over it.{% endcomment %}
+    <script src="{% static 'js/chime.js' %}" defer></script>
+    <script src="{% static 'js/notify.js' %}" data-person="{{ user.pk }}" data-board="{{ board.pk }}" data-url="{% url 'tasks:board_notifications' board.pk %}" data-icon="{% static 'apple-touch-icon.png' %}" defer></script>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+{% endblock %}
+
+{% block body_class %}h-screen bg-bg text-text text-sm{% endblock %}
+
+{% block body %}
+{% comment %}
+Full screen, as in the v6 prototype (.app/.top/main): a 48px top bar (K408), then the
+board fills the rest and scrolls on its own. K408.2: one line at every
+width; below 640px the logo leaves it ("My boards" heads the switcher), @
+and "beta" move into the avatar menu and the agents chip keeps its dot.
+{% endcomment %}
+<div class="flex h-screen flex-col">
+    <header class="relative z-30 flex h-12 flex-none items-center gap-2 border-b border-border bg-surface px-2 sm:gap-2.5 sm:px-5">
+        {% comment %}K408.2: below 640px no logo; "My boards" heads the switcher and "beta" is in the avatar menu.{% endcomment %}
+        {% url 'core:my_boards' as boards_href %}<div class="flex-none max-sm:hidden">{% include "core/includes/brand.html" with kind="square" href=boards_href %}</div>
+        <span class="mx-1 hidden h-[22px] w-px bg-border sm:block" aria-hidden="true"></span>
+        {% comment %}
+        Board switcher (v6 .bsw/.dd). Static on mobile so the panel spans the
+        top bar (8px each side), as in the prototype at 640px and below.
+        {% endcomment %}
+        <details class="min-w-0 flex-1 sm:relative sm:min-w-24 sm:flex-initial" data-menu data-switcher>
+            <summary aria-label="Current board: {{ board.name }}. Switch board" class="flex min-w-0 cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-[15px] font-bold tracking-[-0.01em] hover:bg-surface-2 sm:text-base [&::-webkit-details-marker]:hidden [[open]>&]:bg-surface-2">
+                <h1 class="truncate{% if board_toast.restored %} board-restored{% endif %}">{{ board.name }}</h1>
+                <span class="flex-none text-xs text-text-3" aria-hidden="true">▾</span>
+            </summary>
+            <div class="absolute inset-x-2 top-full z-40 mt-1 rounded-xl border border-border bg-surface p-2 shadow-[var(--shadow-lg)] sm:inset-x-auto sm:left-0 sm:w-80">
+                {% comment %}K408.2: below 640px the logo is not in the bar; its way home is here.{% endcomment %}
+                <a href="{{ boards_href }}" class="mb-1.5 block rounded-lg border-b border-border px-2 py-2 text-[13.5px] font-semibold text-text hover:bg-surface-2 sm:hidden">‹ My boards</a>
+                {% if show_search %}
+                    <input type="search" name="q" placeholder="Search boards…" aria-label="Search boards" autocomplete="off"
+                           hx-get="{% url 'boards:switcher_options' board.pk %}" hx-trigger="input changed delay:150ms, search" hx-target="next ul"
+                           class="mb-1.5 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text">
+                {% endif %}
+                {% comment %}Inner padding: overflow-auto would clip the 5px focus ring of the links.{% endcomment %}
+                <ul class="-mx-1.5 max-h-80 overflow-auto p-1.5" aria-label="Boards" data-switcher-options>
+                    {% include "boards/_switcher_options.html" with current_id=board.pk %}
+                </ul>
+                {% comment %}"+ New board" loads its dialog with htmx (boards/new_board.js opens it); without JS the link opens the form's page.{% endcomment %}
+                <div class="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border pt-1.5">
+                    <a href="{% url 'boards:new' %}" hx-get="{% url 'boards:new' %}" hx-target="#new-board-slot" data-new-board class="rounded-lg px-2 py-1.5 text-[13.5px] font-semibold text-accent hover:bg-surface-2">+ New board</a>
+                    {% comment %}K403.2 (request 469, default 1): every board's access, settings, playbook and the archived ones are in the "Boards" area; this board's access stays on its badge in the top bar.{% endcomment %}
+                    <a href="{% url 'boards:manage' %}" class="rounded-lg px-2 py-1.5 text-[12.5px] font-medium text-text-2 hover:bg-surface-2 hover:text-text">Manage boards</a>
+                </div>
+            </div>
+        </details>
+        {% comment %}K395.6: who opens the board, and the way to its Access page; K398.4: "Team · <team>". Below 1024px only the icon shows (K423: the switcher keeps its room).{% endcomment %}
+        <a href="{% url 'boards:access' board.pk %}" aria-label="Access: {% if board.visibility == 'private' %}private{% elif board.visibility == 'team' %}team {{ board.team.name }}{% else %}everyone in the workspace{% endif %}. Open access settings"
+           class="inline-flex h-8 min-w-8 flex-none items-center justify-center gap-1 rounded-full border px-2 text-[11.5px] font-medium lg:h-auto lg:px-2.5 lg:py-0.5 {% if board.visibility == 'workspace' %}border-border bg-surface-2 text-text-2 hover:text-text{% else %}border-accent bg-accent-soft text-accent{% endif %}">
+            {% if board.visibility == "private" %}{% include "boards/_lock_icon.html" %}<span class="hidden lg:inline" aria-hidden="true">Private</span>{% elif board.visibility == "team" %}{% include "boards/_team_icon.html" %}<span class="hidden max-w-[12rem] truncate lg:inline" aria-hidden="true">Team · {{ board.team.name }}</span>{% else %}{% include "boards/_globe_icon.html" %}<span class="hidden lg:inline" aria-hidden="true">Workspace</span>{% endif %}
+        </a>
+        {% include "boards/_label_filter.html" %}
+        {% include "boards/_board_search.html" %}
+        <div class="ml-auto flex flex-none items-center gap-2.5">
+            {% comment %}
+            The open board's connection (tasks/live.js, K38). Nothing shows while
+            it is up; when it fails, a gray dot and "Reconnecting…", then
+            "Offline · showing data from HH:MM" and Retry. With the socket down
+            for 15 s while the poll answers, a hollow ring and "Live updates
+            paused" (K354); its end is said once in #live-resumed. Below 640px
+            only the dot or ring shows; the words stay for screen readers.
+            {% endcomment %}
+            <p id="live-status" role="status" class="flex items-center gap-1.5 text-[12.5px] text-text-2 empty:hidden"></p>
+            <p id="live-resumed" class="sr-only" aria-live="polite"></p>
+            {% include "boards/_agents_chip.html" %}
+            {% include "tasks/_waiting.html" %}
+            {% include "tasks/_mentions.html" %}
+            {% include "core/includes/avatar_menu.html" with board_bar=True %}
+        </div>
+    </header>
+
+    {% comment %}
+    K408 (V1, request 502): one 36px context strip under the top bar for the
+    Owner/leader note (K395.6/K398.5), the setup banner (K320) and the
+    filters in force (K158.3). It shows only while one of them does
+    (app.css, .context-strip:has); the live poll still swaps #setup-banner
+    and #label-filter-bar in it out of band. When they do not fit it
+    scrolls sideways, so the note's full text is a popover in the top
+    layer (boards/context_strip.js places it under its button).
+    {% endcomment %}
+    <div id="context-strip" class="context-strip" role="region" aria-label="Board notices and active filters">
+        {% if owner_only %}{% include "boards/_access_note.html" with kind="owner" %}{% endif %}
+        {% if leader_only %}{% include "boards/_access_note.html" with kind="leader" %}{% endif %}
+        {% include "boards/_setup_banner.html" %}
+        {% include "boards/_label_filter_bar.html" %}
+    </div>
+    {% comment %}`relative`: the containing block for .sr-only text in the cards, which would otherwise stretch the page past the board's own scroll.{% endcomment %}
+    <main id="board" class="relative min-h-0 flex-1 overflow-auto px-3 py-4 sm:px-5" data-live-url="{% url 'boards:live' board.pk %}{{ view_query }}" data-live-version="{{ live.version }}" data-live-cursor="{{ live.cursor }}"{% if live_socket %} data-live-socket="/ws/b/{{ board.pk }}/"{% endif %}>
+        {% comment %}Drag and drop results are announced here (tasks/drag.js).{% endcomment %}
+        <p id="board-status" class="sr-only" aria-live="polite"></p>
+        {% comment %}A move the server refused: the card is already back in place, this says why. Shown by tasks/drag.js.{% endcomment %}
+        <p id="board-move-error" role="alert" hidden class="mb-3 rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] font-medium text-err"></p>
+        {% comment %}Why the board stopped updating itself (tasks/live.js): signed out, or the board is gone.{% endcomment %}
+        <p id="live-alert" role="alert" hidden class="mb-3 rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] font-medium text-err"></p>
+        {% include "boards/_board_content.html" %}
+    </main>
+</div>
+{% comment %}The task modal (tasks/_modal.html): loaded here by a card click, or rendered open by the task's deep link.{% endcomment %}
+<div id="toasts" aria-live="polite">{% if board_toast %}{% include "boards/_board_toast.html" %}{% endif %}</div>
+<div id="new-board-slot"></div>
+<div id="keep-running-slot"></div>
+<div id="task-modal-slot">{% if task %}{% include "tasks/_modal.html" with open_on_load=True %}{% endif %}</div>
+{% include "tasks/_modal_skeleton.html" %}
+{% endblock body %}

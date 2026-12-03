@@ -1,0 +1,9 @@
+{% extends "accounts/_page.html" %}
+
+{% block title %}Subscribed again · Symban{% endblock %}
+
+{% block card %}
+    <h1 id="page-title" class="mt-5 text-lg font-semibold text-text">You're subscribed again</h1>
+    <p class="mt-2 text-sm text-text-2">You'll get our tips about getting started with Symban. Every one of them has a link to unsubscribe.</p>
+    <p class="mt-5"><a href="{% url 'lifecycle:unsubscribe' token %}" class="rounded-[var(--radius-sm)] text-sm font-semibold text-accent underline underline-offset-2">Unsubscribe</a></p>
+{% endblock %}

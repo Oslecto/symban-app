@@ -1,0 +1,4 @@
+{% comment %}The sign-up's three steps (K166.2 prototype): email, the link, name and password. `step` is this page's.{% endcomment %}
+<div class="mt-5 flex gap-1" role="img" aria-label="Step {{ step }} of 3">
+    {% for n in "123" %}<span class="h-1 flex-1 rounded-full {% if n <= step|stringformat:'s' %}bg-accent{% else %}bg-border{% endif %}"></span>{% endfor %}
+</div>

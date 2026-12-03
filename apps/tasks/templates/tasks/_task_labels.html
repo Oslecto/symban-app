@@ -1,0 +1,22 @@
+{% comment %}
+Labels under the open card's title (K158.2). Absent until the card has one,
+and gone again when the last is removed. The rail button stays either way.
+`oob` swaps this whole block after a change in the popover.
+The + is drawn, not typed: a text glyph sits on the font's baseline and
+landed low in the button on iOS (K428).
+{% endcomment %}
+<div id="task-labels"{% if oob %} hx-swap-oob="true"{% endif %}{% if not task.tags %} hidden{% endif %}>
+    {% if task.tags %}
+        <section aria-labelledby="task-labels-title" class="space-y-2">
+            <h3 id="task-labels-title" class="text-[13px] font-semibold">Labels</h3>
+            <div class="flex flex-wrap items-center gap-1.5">
+                {% for tag in task.tags %}
+                    <button type="button" id="label-pill-{{ tag.id }}" data-labels-open aria-haspopup="dialog" aria-controls="labels-popover" aria-expanded="false" aria-label="Label {{ tag.name }}. Change labels" hx-get="{% url 'tasks:labels' task.id %}" hx-target="#labels-popover" hx-swap="innerHTML" class="rounded-full border-0 bg-transparent p-0">
+                        {% include "tasks/_label_pill.html" with name=tag.name color=tag.color large=True %}
+                    </button>
+                {% endfor %}
+                <button type="button" id="label-add" data-labels-open aria-haspopup="dialog" aria-controls="labels-popover" aria-expanded="false" aria-label="Add or remove labels" hx-get="{% url 'tasks:labels' task.id %}" hx-target="#labels-popover" hx-swap="innerHTML" class="grid h-[30px] w-[30px] place-items-center rounded-lg border-0 bg-surface-2 text-text-2 hover:bg-surface"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+            </div>
+        </section>
+    {% endif %}
+</div>

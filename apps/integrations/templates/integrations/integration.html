@@ -1,0 +1,103 @@
+{% extends "boards/settings_base.html" %}
+{% load static %}
+
+{% block section_title %}{{ integration.name }} · Integrations{% endblock %}
+
+{% block extra_head %}{{ block.super }}<script src="{% static 'agents/copy.js' %}" defer></script><script src="{% static 'integrations/integrations.js' %}" defer></script>{% endblock %}
+
+{% comment %}
+One integration (K134.5, K134 prototype): its status with Turn on/off, and
+tabs that are links (?tab=), so each works without JS and only the current
+one is read. A webhook: Connect (address and secret), Mapping (templates
+with a live preview), Rules (what each delivery does) and Deliveries (the
+last 7 days, never a body). A public form (K135.3): Form, Share and
+Deliveries. An email integration (K136.3): Address, Senders, Rules and
+Deliveries, under a notice while this server receives no email.
+Its header (K153) renames it in place (?rename without JS) and shows its
+board and kind as fixed.
+K418 (K409.4): a page of its board's settings, under Integrations
+(section "integrations", subpage), in place of the workspace's
+Integrations area; its actions still post to /integrations/<id>/....
+{% endcomment %}
+{% block crumb %}{% url 'integrations:board' board.pk as list_url %}{% include "boards/_crumb.html" with label="Integrations" href=list_url %}{% include "boards/_crumb.html" with label=integration.name href="" %}{% endblock %}
+{% block back %}<a href="{% url 'integrations:board' board.pk %}" class="inline-flex min-h-11 items-center text-[13px] font-medium text-text-2 hover:text-text md:hidden">‹ Integrations</a>{% endblock %}
+{% block settings_content %}
+<div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex min-w-0 items-start gap-3">
+        <span class="integration-badge" aria-hidden="true">{{ preset.badge }}</span>
+        <div class="min-w-0">
+            {% url 'integrations:detail' integration.board_id integration.id as detail_url %}
+            <div id="integration-title" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"{% if renaming %} hidden{% endif %}>
+                <h1 class="truncate text-xl font-semibold tracking-[-0.02em] text-text">{{ integration.name }}</h1>
+                <a id="integration-rename-open" href="{{ detail_url }}?tab={{ tab }}&amp;rename" class="ai-btn ai-btn-ghost integration-title-rename" aria-label="Rename integration"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5H3.5V10L11 2.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Rename</a>
+            </div>
+            <form id="integration-rename" method="post" action="{% url 'integrations:rename' integration.id %}" class="integration-rename"{% if not renaming %} hidden{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="tab" value="{{ tab }}">
+                <label for="integration-rename-name" class="block text-xs font-semibold text-text-2">Name</label>
+                <div class="integration-rename-line">
+                    <input id="integration-rename-name" name="name" value="{{ rename_value }}" data-name="{{ integration.name }}" maxlength="40" autocomplete="off" spellcheck="false" class="ai-input integration-rename-input"{% if renaming %} autofocus{% endif %} aria-invalid="{% if rename_error %}true{% else %}false{% endif %}" aria-describedby="{% if rename_error %}integration-rename-error {% endif %}integration-rename-hint">
+                    <button type="submit" class="ai-btn ai-btn-primary">Save</button>
+                    <a id="integration-rename-cancel" href="{{ detail_url }}?tab={{ tab }}" class="ai-btn">Cancel</a>
+                </div>
+                {% if rename_error %}<p id="integration-rename-error" role="alert" class="text-[13px] text-err">{{ rename_error }}</p>{% endif %}
+                <p id="integration-rename-hint" class="text-xs text-text-2"><span id="integration-rename-count" aria-hidden="true"></span>Shown as the author of its tasks on the timeline, old entries included.</p>
+            </form>
+            <p class="text-[13px] text-text-2">{{ preset.summary }} · {{ integration.board.name }} · new tasks go to {{ integration.column.name }}</p>
+            <div class="integration-fixed">
+                <span class="integration-fixed-item">{% include "integrations/_lock.html" %}Board <strong>{{ integration.board.name }}</strong></span>
+                <span class="integration-fixed-item">{% include "integrations/_lock.html" %}Kind <strong>{{ preset.name }}</strong></span>
+                <details class="integration-fixed-why">
+                    <summary>Why fixed?</summary>
+                    <p>The board and the kind stay as created. Its tasks, deliveries and address belong to this board, and each kind has its own settings. To use another board or kind, create a new integration and turn this one off.</p>
+                </details>
+            </div>
+        </div>
+    </div>
+    <div class="flex items-center gap-3">
+        {% include "integrations/_status.html" %}
+        {% if status.value == "on" or status.value == "off" or status.value == "needs_spam_check" %}
+            <form method="post" action="{% url 'integrations:set_enabled' integration.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="enabled" value="{% if integration.enabled %}0{% else %}1{% endif %}">
+                <button type="submit" class="ai-btn">{% if integration.enabled %}Turn off{% else %}Turn on{% endif %}</button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if receiving_off %}
+<div id="email-receiving-off" class="integration-once" role="status">
+    <p class="text-[13px] text-text"><strong class="font-semibold">This server receives no email yet.</strong> Email sent to this address is not turned into tasks until receiving is set up.</p>
+    <p class="text-xs text-text-2">Whoever runs Symban sets <code class="font-mono">RESEND_INBOUND_API_KEY</code> and <code class="font-mono">RESEND_INBOUND_WEBHOOK_SECRET</code> on the web and the worker; this notice goes away by itself.</p>
+</div>
+{% endif %}
+
+{% if status.value == "needs_spam_check" %}
+<div id="spam-check-notice" class="integration-once" role="status">
+    <p class="text-[13px] text-text"><strong class="font-semibold">This form can't take requests yet.</strong> Its link says "not ready" until this server has its Cloudflare Turnstile keys, the check that stops spam.</p>
+    <p class="text-xs text-text-2">Whoever runs Symban sets <code class="font-mono">TURNSTILE_SITE_KEY</code> and <code class="font-mono">TURNSTILE_SECRET_KEY</code>; the status turns to On by itself.</p>
+</div>
+{% endif %}
+
+<nav aria-label="{{ integration.name }} settings" class="integration-tabs">
+    <div class="doc-seg">
+        {% for key, label in tabs %}
+            <a href="{% url 'integrations:detail' integration.board_id integration.id %}?tab={{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </div>
+</nav>
+
+<section class="integration-panel" aria-label="{% for key, label in tabs %}{% if key == tab %}{{ label }}{% endif %}{% endfor %}">
+    {% if tab == "connect" %}{% include "integrations/_connect.html" %}
+    {% elif tab == "mapping" %}{% include "integrations/_mapping.html" %}
+    {% elif tab == "rules" and preset.value == "email" %}{% include "integrations/_email_rules.html" %}
+    {% elif tab == "rules" %}{% include "integrations/_rules.html" %}
+    {% elif tab == "senders" %}{% include "integrations/_senders.html" %}
+    {% elif tab == "address" %}{% include "integrations/_address.html" %}
+    {% elif tab == "form" %}{% include "integrations/_form_tab.html" %}
+    {% elif tab == "share" %}{% include "integrations/_share.html" %}
+    {% else %}{% include "integrations/_deliveries.html" %}{% endif %}
+</section>
+{% if tab == "connect" and has_secret %}{% include "integrations/_rotate_dialog.html" %}{% endif %}
+{% endblock %}

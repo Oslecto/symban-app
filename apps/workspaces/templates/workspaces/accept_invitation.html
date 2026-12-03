@@ -1,0 +1,94 @@
+{% extends "accounts/_page.html" %}
+
+{% block title %}{% if not page %}Invite no longer works{% elif page.screen == "refused" %}You already have a workspace{% elif page.screen == "wrong_account" %}Invite for another email{% else %}Join {{ page.workspace_name }}{% endif %} · Symban{% endblock %}
+
+{% block card %}
+    {% comment %}
+    The accept page of an invitation (K141.3, approval #56 option B): one
+    card per screen, the login card's look. The token is not in this URL:
+    the emailed link moved it to the session.
+    {% endcomment %}
+    {% with primary="block w-full rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-2.5 text-center text-sm font-semibold text-accent-text hover:border-accent-hover hover:bg-accent-hover" secondary="block w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-3 py-2.5 text-center text-sm font-semibold text-text hover:bg-surface-2" %}
+    {% if not page %}
+        {% comment %}Wrong, expired, revoked, used and replaced links look the same: the page names neither the workspace nor the email.{% endcomment %}
+        <h1 id="page-title" class="mt-5 text-lg font-semibold text-text">This invite no longer works</h1>
+        <p class="mt-2 text-sm text-text-2">It expired, was revoked or was already used. Ask the person who invited you for a new one.</p>
+        <div class="mt-5">
+            {% if person %}
+                <a href="{% url 'core:my_boards' %}" class="{{ secondary }}">Go to my boards</a>
+            {% else %}
+                <a href="{% url 'core:login' %}" class="{{ secondary }}">Go to sign in</a>
+            {% endif %}
+        </div>
+    {% elif page.screen == "sign_up" %}
+        <h1 id="page-title" class="mt-5 text-lg font-semibold text-text">Join {{ page.workspace_name }}</h1>
+        <p class="mt-1 text-sm text-text-2">{% if page.invited_by %}{{ page.invited_by }} invited you as {{ page.role.with_article }}.{% else %}You were invited as {{ page.role.with_article }}.{% endif %} Create your account to join.</p>
+        <form method="post" class="mt-5 space-y-4" novalidate>
+            {% csrf_token %}
+            {% with name=form.name password=form.password %}
+                <div>
+                    <label for="{{ name.id_for_label }}" class="mb-1 block text-xs font-semibold text-text-2">Name</label>
+                    <input name="{{ name.html_name }}" id="{{ name.id_for_label }}" type="text" required maxlength="150" autocomplete="name" autofocus value="{{ name.value|default_if_none:'' }}"
+                           {% if name.errors %}aria-invalid="true" aria-describedby="{{ name.auto_id }}-error"{% endif %}
+                           class="w-full rounded-[var(--radius-sm)] border {% if name.errors %}border-err{% else %}border-border-input{% endif %} bg-surface px-3 py-2 text-base text-text sm:text-sm">
+                    {% if name.errors %}<p id="{{ name.auto_id }}-error" class="mt-1 text-xs text-err">{{ name.errors|first }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="invite-email" class="mb-1 block text-xs font-semibold text-text-2">Email</label>
+                    {% comment %}Not a form field: the account takes the invitation's email. autocomplete=username lets password managers save the new password under it.{% endcomment %}
+                    <input id="invite-email" type="email" value="{{ page.email }}" readonly autocomplete="username" aria-describedby="invite-email-help"
+                           class="w-full rounded-[var(--radius-sm)] border border-border bg-surface-2 px-3 py-2 text-base text-text-2 sm:text-sm">
+                    <p id="invite-email-help" class="mt-1 text-xs text-text-3">The invite was sent to this address.</p>
+                </div>
+                <div>
+                    <label for="{{ password.id_for_label }}" class="mb-1 block text-xs font-semibold text-text-2">Password</label>
+                    <input name="{{ password.html_name }}" id="{{ password.id_for_label }}" type="password" required autocomplete="new-password"
+                           {% if password.errors %}aria-invalid="true" aria-describedby="{{ password.auto_id }}-error"{% else %}aria-describedby="{{ password.auto_id }}-help"{% endif %}
+                           class="w-full rounded-[var(--radius-sm)] border {% if password.errors %}border-err{% else %}border-border-input{% endif %} bg-surface px-3 py-2 text-base text-text sm:text-sm">
+                    {% if password.errors %}
+                        <p id="{{ password.auto_id }}-error" class="mt-1 text-xs text-err">{{ password.errors|join:" " }}</p>
+                    {% else %}
+                        <ul id="{{ password.auto_id }}-help" class="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-text-3">
+                            {% for help in password_help %}<li>{{ help }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endwith %}
+            <button type="submit" class="{{ primary }}">Create account and join</button>
+        </form>
+        <p class="mt-4 text-center text-sm text-text-2">Already have an account? <a href="{% url 'core:login' %}?next={% url 'workspaces:accept_page' %}" class="inline-block rounded-[var(--radius-sm)] px-1 py-1 font-semibold text-accent underline-offset-2 hover:underline">Sign in</a></p>
+    {% elif page.screen == "sign_in" %}
+        <h1 id="page-title" class="mt-5 text-lg font-semibold text-text">Join {{ page.workspace_name }}</h1>
+        <p class="mt-2 text-sm text-text-2">{% if page.invited_by %}{{ page.invited_by }} invited you as {{ page.role.with_article }}.{% else %}You were invited as {{ page.role.with_article }}.{% endif %} Sign in as {{ page.email }} to join.</p>
+        <div class="mt-5"><a href="{% url 'core:login' %}?next={% url 'workspaces:accept_page' %}" class="{{ primary }}">Sign in</a></div>
+    {% elif page.screen == "wrong_account" %}
+        <h1 id="page-title" class="mt-5 text-lg font-semibold text-text">This invite is for another email</h1>
+        <p class="mt-2 text-sm text-text-2">You are signed in as {{ user.email }}. This invite was sent to {{ page.masked_email }}.</p>
+        <form method="post" action="{% url 'workspaces:switch_account' %}" class="mt-5">
+            {% csrf_token %}
+            <button type="submit" class="{{ primary }}">Sign out and use that email</button>
+        </form>
+        <div class="mt-3"><a href="{% url 'core:my_boards' %}" class="{{ secondary }}">Go to my boards</a></div>
+    {% elif page.screen == "join" or page.screen == "join_leaving_empty" %}
+        <h1 id="page-title" class="mt-5 text-lg font-semibold text-text">Join {{ page.workspace_name }}</h1>
+        <p class="mt-1 text-sm text-text-2">Signed in as {{ user.email }}.</p>
+        <p class="mt-3 text-sm text-text-2">{% if page.invited_by %}{{ page.invited_by }} invited you as {{ page.role.with_article }}.{% else %}You were invited as {{ page.role.with_article }}.{% endif %}</p>
+        <form method="post" class="mt-5">
+            {% csrf_token %}
+            <button type="submit" class="{{ primary }}"{% if page.screen == "join_leaving_empty" %} aria-describedby="leave-note"{% endif %}>Join workspace</button>
+        </form>
+        {% if page.screen == "join_leaving_empty" %}
+            <p id="leave-note" class="mt-3 text-sm text-text-3">Your current workspace, {{ page.current_workspace }}, is empty, so it will be removed.</p>
+        {% endif %}
+    {% elif page.screen == "refused" %}
+        <h1 id="page-title" class="mt-5 text-lg font-semibold text-text">You already have a workspace</h1>
+        <p class="mt-2 text-sm text-text-2">You are in <strong class="font-semibold text-text">{{ page.current_workspace }}</strong>, which has boards or other people. For now each person belongs to one workspace, so you can't join {{ page.workspace_name }} with this account.</p>
+        <p class="mt-2 text-sm text-text-2">Ask {{ page.invited_by|default:"the person who invited you" }} to invite another email address.</p>
+        <div class="mt-5"><a href="{% url 'core:my_boards' %}" class="{{ secondary }}">Go to my boards</a></div>
+    {% else %}
+        <h1 id="page-title" class="mt-5 text-lg font-semibold text-text">You are already in {{ page.workspace_name }}</h1>
+        <p class="mt-2 text-sm text-text-2">This invite is not needed: your account is a member of it.</p>
+        <div class="mt-5"><a href="{% url 'core:my_boards' %}" class="{{ primary }}">Go to my boards</a></div>
+    {% endif %}
+    {% endwith %}
+{% endblock %}

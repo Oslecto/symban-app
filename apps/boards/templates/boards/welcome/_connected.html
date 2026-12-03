@@ -1,0 +1,7 @@
+{% comment %}
+The connect screen's check once the workspace has a connection (K189.1):
+the status line, swapped inside its role="status" region so it is
+announced, and the actions with Continue, which carry no hx-get: the
+check stops.
+{% endcomment %}<span hx-swap-oob="innerHTML:#wl-connect-status">{% include "boards/welcome/_connected_status.html" %}</span>
+{% include "boards/welcome/_connect_next.html" %}

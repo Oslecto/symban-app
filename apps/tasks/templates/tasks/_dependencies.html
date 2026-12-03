@@ -1,0 +1,40 @@
+{% comment %}
+The modal rail's "Depends on" block (K212), under Parent: each task this one
+depends on (key, title, "In <column>" or a discreet "Done", kept as history,
+K288) with × to remove it, and
+"Add dependency…" with the board's open tasks grouped by column. Every form
+posts the whole list (the ones kept as hidden fields, plus the one picked)
+to set_task_dependencies, as the MCP tool. The htmx answer is this block
+again (422 with `error`) plus, out of band, the status, the timeline and
+the dependency banner (K212.3). Under it, read-only, the keys of the tasks
+that depend on this one ("Blocks K231", K212.3).
+{% endcomment %}<section id="task-dependencies" class="space-y-1.5" aria-labelledby="task-dependencies-title">
+    <h3 id="task-dependencies-title" class="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">Depends on</h3>
+    {% if task.depends_on %}<ul class="space-y-1">
+        {% for dependency in task.depends_on %}<li class="flex items-start gap-1.5 text-[12.5px]">
+            <a href="{% url 'tasks:detail' dependency.id %}" hx-get="{% url 'tasks:detail' dependency.id %}" hx-target="#task-modal-slot" class="min-w-0 flex-1 rounded-sm text-text [overflow-wrap:anywhere] hover:underline">
+                <span class="font-semibold">{{ dependency.key }}</span> {{ dependency.title }}
+                <span class="block text-xs {% if dependency.done %}text-text-3{% else %}text-text-2{% endif %}">{% if dependency.done %}Done{% else %}In {{ dependency.column_name }}{% endif %}</span>
+            </a>
+            <form method="post" action="{% url 'tasks:dependencies' task.id %}" hx-post="{% url 'tasks:dependencies' task.id %}" hx-target="#task-dependencies" hx-swap="outerHTML">
+                {% csrf_token %}
+                {% for kept in task.depends_on %}{% if kept.id != dependency.id %}<input type="hidden" name="depends_on" value="{{ kept.id }}">{% endif %}{% endfor %}
+                <button type="submit" aria-label="Remove dependency on {{ dependency.key }}" class="grid h-[22px] w-[22px] place-items-center rounded-full text-sm leading-none text-text-3 hover:bg-surface-2 hover:text-err">×</button>
+            </form>
+        </li>{% endfor %}
+    </ul>{% elif not dependency_options %}<p class="text-xs text-text-2">None</p>{% endif %}
+    {% if dependency_options and task.can_add_dependency %}<form method="post" action="{% url 'tasks:dependencies' task.id %}" hx-post="{% url 'tasks:dependencies' task.id %}" hx-target="#task-dependencies" hx-swap="outerHTML">
+        {% csrf_token %}
+        {% for kept in task.depends_on %}<input type="hidden" name="depends_on" value="{{ kept.id }}">{% endfor %}
+        <label for="task-dependency-id" class="sr-only">Add dependency</label>
+        <div class="flex gap-1.5">
+            <select id="task-dependency-id" name="depends_on"{% if error %} aria-invalid="true" aria-describedby="task-dependencies-error"{% endif %} class="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 py-1.5 text-[12.5px] text-text">
+                <option value="">Add dependency…</option>
+                {% for group in dependency_options %}<optgroup label="{{ group.column_name }}">{% for option in group.options %}<option value="{{ option.id }}">{{ option.key }} {{ option.title }}</option>{% endfor %}</optgroup>{% endfor %}
+            </select>
+            <button type="submit" class="rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 text-xs font-medium text-text hover:border-border-strong">Add</button>
+        </div>
+    </form>{% endif %}{% if error %}<p id="task-dependencies-error" class="text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+    {% if task.blocks %}<p class="text-xs text-text-2" data-blocks>Blocks {{ task.blocks|join:", " }}</p>{% endif %}</section>
+{% if status_text %}<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status_text }}</span>{% endif %}
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% include "tasks/_dependency_banner.html" with oob=True %}{% endif %}

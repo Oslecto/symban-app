@@ -1,0 +1,27 @@
+{% extends "core/errors/page.html" %}
+
+{% block title %}Page not found · Symban{% endblock %}
+{% block code %}Error 404{% endblock %}
+{% block heading %}We can't find that page{% endblock %}
+{% block message %}The link may be wrong, the item may have been deleted, or your account may not have access to it.{% endblock %}
+
+{% block actions %}
+    {% if user.is_authenticated %}
+        <a href="{% url 'core:my_boards' %}" class="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-sm)] bg-accent px-4 py-2 text-sm font-semibold text-accent-text hover:bg-accent-hover">Go to your boards</a>
+    {% else %}
+        <a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}" class="inline-flex min-h-9 items-center justify-center rounded-[var(--radius-sm)] bg-accent px-4 py-2 text-sm font-semibold text-accent-text hover:bg-accent-hover">Sign in</a>
+        <a href="{% url 'core:home' %}" class="rounded-[var(--radius-sm)] px-2 py-1 text-sm font-semibold text-accent underline-offset-2 hover:underline">Go to the home page</a>
+    {% endif %}
+{% endblock %}
+
+{% block footer %}
+    {% if user.is_authenticated %}
+        {% comment %}K214 D6: the usual cause is a link opened in another account. Signing out returns to sign in, then back here.{% endcomment %}
+        <form method="post" action="{% url 'core:logout' %}" data-sign-out class="mt-4 border-t border-border pt-3.5 text-[12.5px] text-text-2">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}">
+            Signed in as <b>{{ user.email|default:user.get_username }}</b> ·
+            <button type="submit" class="rounded-[var(--radius-sm)] px-1 py-0.5 font-semibold text-accent">Use another account</button>
+        </form>
+    {% endif %}
+{% endblock %}

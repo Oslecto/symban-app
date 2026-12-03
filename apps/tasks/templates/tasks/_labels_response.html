@@ -1,0 +1,9 @@
+{% include "tasks/_labels_popover.html" %}
+{% if saved %}
+    {% include "tasks/_task_labels.html" with oob=True %}
+    {% include "tasks/_card.html" with task=card oob=True error="" %}
+{% endif %}
+{% if toast %}{% include "tasks/_label_toast.html" %}{% endif %}
+{% if mode == "list" and saved %}
+    <div id="label-confirm" hx-swap-oob="true" hidden></div>
+{% endif %}

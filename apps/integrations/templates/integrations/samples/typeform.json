@@ -1,0 +1,20 @@
+{
+  "event_id": "01HZK3",
+  "event_type": "form_response",
+  "form_response": {
+    "form_id": "lT4Z3j",
+    "response_url": "https://admin.typeform.com/form/lT4Z3j/results",
+    "submitted_at": "2026-11-08T14:12:00Z",
+    "definition": {
+      "title": "Bug report",
+      "fields": [
+        {"id": "what", "title": "What went wrong?", "type": "long_text"},
+        {"id": "email", "title": "Your email", "type": "email"}
+      ]
+    },
+    "answers": [
+      {"field": {"id": "what"}, "type": "text", "text": "Export to CSV is empty"},
+      {"field": {"id": "email"}, "type": "email", "email": "ana@example.com"}
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{% extends "boards/settings_base.html" %}
+{% load static %}
+{% comment %}
+Settings › General (K157.1, K409.1): the board's name, renamed through the update_board use
+case (a taken or blank name shows under the field, 422). Watch URL (K284.2): the board's
+public version URL, as the MCP get_board_version's watch_url, with Copy (agents/copy.js)
+and "Generate new", confirmed in boards/_confirm_rotate_watch_url_dialog.html
+(update_board, rotate_watch_url); not on an archived board, whose URL answers 404 and
+takes no rotation. Archive (K157.5) confirms in boards/_confirm_archive_board_dialog.html;
+an archived board shows Restore there instead. Destructive last.
+Params: board, name, error, watch_url, archivable.
+{% endcomment %}
+{% block section_title %}General{% endblock %}
+{% block crumb %}{% include "boards/_crumb.html" with label="General" href="" %}{% endblock %}
+{% block extra_head %}{% if watch_url %}<script src="{% static 'agents/copy.js' %}" defer></script>{% endif %}{% endblock %}
+{% block settings_content %}
+<div class="space-y-1">
+    <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">General</h1>
+    <p class="text-[13.5px] text-text-2">{{ board.name }}: its name, the link agents watch and archiving.</p>
+</div>
+
+<section aria-labelledby="board-settings-name-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <h2 id="board-settings-name-heading" class="text-[15px] font-semibold text-text">Name</h2>
+    <form method="post" action="{% url 'boards:settings_general' board.pk %}" novalidate class="space-y-3">
+        {% csrf_token %}
+        <div>
+            <label for="board-settings-name" class="mb-1 block text-xs font-semibold text-text-2">Board name</label>
+            <input id="board-settings-name" name="name" value="{{ name }}" maxlength="80" autocomplete="off"
+                   {% if error %}autofocus aria-invalid="true" aria-describedby="board-settings-name-error"{% endif %}
+                   class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text aria-[invalid=true]:border-err">
+            {% if error %}<p id="board-settings-name-error" class="text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+        </div>
+        <div class="flex justify-end">
+            <button type="submit" class="min-h-11 rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-0">Save</button>
+        </div>
+    </form>
+</section>
+
+{% if watch_url %}
+<section id="watch-url" aria-labelledby="board-settings-watch-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <div>
+        <h2 id="board-settings-watch-heading" class="text-[15px] font-semibold text-text">Watch URL</h2>
+        <p id="board-watch-url-hint" class="text-xs text-text-3">Your agents check this link to notice a change without signing in. It shows only that the board changed, no content. Anyone with it sees that too, so keep it private.</p>
+    </div>
+    <div>
+        <label for="board-watch-url" class="mb-1 block text-xs font-semibold text-text-2">Board version link</label>
+        <input id="board-watch-url" value="{{ watch_url }}" readonly aria-describedby="board-watch-url-hint"
+               class="w-full truncate rounded-[var(--radius-sm)] border border-border-strong bg-surface-2 px-2.5 py-[7px] font-mono text-xs text-text">
+        <span id="board-watch-url-copy-status" class="sr-only" role="status" aria-live="polite"></span>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" command="show-modal" commandfor="confirm-rotate-watch-url" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong sm:min-h-0">Generate new</button>
+        <button type="button" data-copy="board-watch-url" class="min-h-11 rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-0">Copy</button>
+    </div>
+    {% include "boards/_confirm_rotate_watch_url_dialog.html" %}
+</section>
+{% endif %}
+
+<section aria-labelledby="board-settings-archive-heading" class="space-y-3 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <h2 id="board-settings-archive-heading" class="text-[15px] font-semibold text-text">Archive</h2>
+    {% if board.archived_at %}
+        <p class="text-[13px] text-text-2"><strong class="font-semibold text-text">This board is archived.</strong> It sends no work to its agents, its integrations take nothing and it takes no change until you restore it.</p>
+        <form method="post" action="{% url 'boards:unarchive' board.pk %}" class="flex justify-end">
+            {% csrf_token %}
+            <button type="submit" class="min-h-11 rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text hover:bg-accent-hover sm:min-h-0">Restore board</button>
+        </form>
+    {% else %}
+        <p class="text-[13px] text-text-2">Take the board out of the switcher and stop its agents and integrations. Nothing is deleted, and you can restore it.</p>
+        <div class="flex justify-end">
+            <button type="button" command="show-modal" commandfor="confirm-archive-board" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-err hover:border-border-strong sm:min-h-0">Archive board</button>
+        </div>
+        {% include "boards/_confirm_archive_board_dialog.html" %}
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% comment %}
+The comment box (#18, v6 .composer), under the timeline (#19: newest last).
+Posts through tasks:comment, the add_comment use case the MCP add_comment
+tool shares. The answer is this form again, empty, plus the timeline and
+"Comment posted." for the modal's live region, out of band; for an empty
+comment, the form with the error and what was typed (422). Cmd+Enter on a
+Mac, Ctrl+Enter elsewhere, posts (js/send_keys.js, K362); line breaks are kept. Without JS, the post
+redirects back to the modal. `data-posted` (only right after a post) asks
+comment.js to scroll the new comment into view. tasks/sending.js (K164)
+shows "Posting…" while it waits and keeps the text on a failure. K91.3: an image pasted or
+dropped on the textarea is attached and its Markdown inserted
+(tasks/attachments.js); its errors go to [data-upload-alert]. K115.6: `@`
+offers the people and agents to mention (tasks/mentions.js, data-mention).
+K359.1: what is typed and not posted stays in this browser as a draft
+(js/drafts.js, data-draft); [data-draft-hint] says so and offers Discard.
+{% endcomment %}
+<form id="comment-form" method="post" action="{% url 'tasks:comment' task.id %}" hx-post="{% url 'tasks:comment' task.id %}" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop" hx-request='{"timeout": 10000}' data-send="Posting…" data-send-shortcut data-comment-form{% if status %} data-posted{% endif %} class="mt-2">
+    {% csrf_token %}
+    <label for="comment-text" class="mb-1.5 block text-xs font-medium text-text-2">Write a comment or update</label>
+    <div class="flex items-start gap-2 rounded-[var(--radius)] border bg-surface p-2 comment-box {% if error %}border-err{% else %}border-border-input{% endif %}">
+        {% if person %}{% include "tasks/_avatar.html" with agent=False initials=person.initials color=None image_id=person_photo.image_id signal=None size="h-7 w-7 text-xs" %}{% endif %}
+        <textarea id="comment-text" name="text" rows="3" data-image-upload data-mention data-draft="comment" data-draft-task="{{ task.id }}" aria-describedby="{% if error %}comment-error {% endif %}comment-draft-hint comment-keys"{% if error %} aria-invalid="true"{% endif %}
+                  class="block min-h-16 w-full flex-1 resize-y border-0 bg-transparent p-1 text-[13px] leading-[1.5] text-text focus:shadow-none focus:outline-none">{{ typed }}</textarea>
+    </div>
+    <p id="comment-text-upload-alert" role="alert" data-upload-alert class="mt-1.5 text-xs font-medium text-err empty:hidden"></p>
+    {% if error %}<p id="comment-error" class="mt-1.5 text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}
+    <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <span id="comment-draft-hint" data-draft-hint hidden class="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-3"></span>
+            <span id="comment-keys" class="text-xs text-text-3"><span data-send-keys>Ctrl+Enter</span> to post · line breaks are kept</span>
+        </div>
+        <button type="submit" data-send-button class="rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-1.5 text-[13px] font-semibold text-accent-text hover:bg-accent-hover">Post</button>
+    </div>
+</form>
+{% if status %}<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status }}</span>{% endif %}
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% endif %}

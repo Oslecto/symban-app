@@ -1,0 +1,362 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Symban · Component styleguide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../core/static/css/tokens.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--radius-sm)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 20px 60px}
+header.top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.themes{margin-left:auto;display:flex;gap:4px}.themes .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.logo{font-weight:700;font-size:20px;letter-spacing:-.02em;display:flex;gap:8px;align-items:center}
+.logo svg{width:24px;height:24px;flex:none}.logo .sq{fill:var(--accent)}.logo .fg{fill:var(--accent-text)}.logo.big svg{width:48px;height:48px}.logo.fav svg{width:16px;height:16px}
+.lead{color:var(--text-2);margin:0 0 8px}
+.note{font-size:12.5px;color:var(--wait);background:var(--wait-soft);border:1px solid var(--wait-border);border-radius:var(--radius);padding:8px 12px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 8px}nav.toc a{font-size:12.5px;color:var(--text-2);text-decoration:none;border:1px solid var(--border);background:var(--surface);padding:4px 10px;border-radius:99px}nav.toc a:hover{border-color:var(--border-strong);color:var(--text)}
+section.sg{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-top:20px;box-shadow:var(--shadow)}
+section.sg>h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+h3{font-size:14px;margin:20px 0 8px}
+.rule{font-size:13px;color:var(--text-2);margin:4px 0 12px;border-left:3px solid var(--accent);padding-left:10px}
+.rule b{color:var(--text)}
+.demo{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;background:var(--bg);border:1px dashed var(--border);border-radius:var(--radius);padding:14px}
+.lbl{display:block;font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-bottom:4px}
+.cell{display:flex;flex-direction:column;gap:4px;min-width:0}
+code{font-family:var(--mono);font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+/* palette */
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.swc{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.swc .chip{height:56px;display:flex;align-items:center;padding:0 12px;font-weight:600}
+.swc .info{padding:8px 12px;font-size:12px;line-height:1.5}
+.swc .info code{font-size:11px}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--err);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:middle}th{font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em}
+.tscroll{overflow-x:auto}
+.sp{background:var(--accent-soft);border:1px solid var(--accent);height:14px}
+.rbox{width:64px;height:48px;background:var(--surface-2);border:1px solid var(--border-strong)}
+.shbox{width:140px;height:64px;background:var(--surface);border-radius:var(--radius);display:grid;place-items:center;font-size:12px;color:var(--text-2)}
+/* buttons */
+.btn{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 12px;border-radius:var(--radius-sm);font-weight:500;cursor:pointer;min-height:34px}
+.btn:hover,.btn.is-hover{border-color:var(--border-strong);background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.btn.primary:hover,.btn.primary.is-hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--text-2)}
+.btn.ghost:hover,.btn.ghost.is-hover{background:var(--surface-2);color:var(--text)}
+.btn.danger{background:var(--err);border-color:var(--err);color:var(--err-text)}
+.btn.danger:hover,.btn.danger.is-hover{background:#991b1b;border-color:#991b1b}
+.btn.wait{background:var(--wait);border-color:var(--wait);color:var(--wait-text);font-weight:600}
+.btn.sm{padding:5px 10px;font-size:12px;min-height:28px}
+.btn.icon{width:34px;padding:0;display:inline-grid;place-items:center;font-size:16px;line-height:1}
+.btn:disabled{background:var(--surface-2);border-color:var(--border);color:var(--text-3);cursor:not-allowed}
+.is-focus{box-shadow:var(--focus)}
+/* inputs */
+.field{display:flex;flex-direction:column;gap:4px;min-width:220px;flex:1}
+.field label{font-size:12.5px;font-weight:600;color:var(--text-2)}
+.inp{border:1px solid var(--border-input);background:var(--surface);border-radius:var(--radius-sm);padding:8px 10px;width:100%}
+.inp:hover,.inp.is-hover{border-color:var(--text-2)}
+.inp:focus-visible,.inp.is-focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 0 0 1px var(--accent)}
+.inp:disabled{background:var(--surface-2);color:var(--text-3);cursor:not-allowed}
+.inp[aria-invalid=true]{border-color:var(--err)}
+.ferr{font-size:12px;color:var(--err);display:flex;gap:4px;align-items:center}
+.hint{font-size:12px;color:var(--text-3);margin:0}
+select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--text-2) 50%),linear-gradient(135deg,var(--text-2) 50%,transparent 50%);background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+/* inline title */
+.ititle{font-size:20px;font-weight:700;letter-spacing:-.02em;border:1px solid transparent;border-radius:var(--radius-sm);padding:2px 6px;background:transparent;cursor:text;text-align:left;width:100%}
+.ititle:hover,.ititle.is-hover{background:var(--surface-2)}
+input.ititle{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+input.ititle[aria-invalid=true]{border-color:var(--err);box-shadow:0 0 0 3px var(--err-soft)}
+/* avatar / agent */
+.av{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;flex:none;position:relative;background:var(--c);color:#fff}
+.av.sm{width:22px;height:22px;font-size:10px}
+.av.agent{border-radius:8px;background:var(--c);color:var(--agent-text)}
+.av.agent[data-st]:after{content:"";position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--surface);background:var(--st)}
+.st-none{--st:var(--border-strong)} /* demo only: no shipped class for "no status" */
+.dot{width:8px;height:8px;border-radius:50%;background:var(--st);display:inline-block;flex:none}
+.st-working .dot{animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.st-working .dot{animation:none}}
+.pchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:99px;padding:3px 4px 3px 3px;background:var(--surface);font-size:12.5px}
+.pchip.agent{border-color:color-mix(in srgb,var(--c) 40%,var(--surface));background:color-mix(in srgb,var(--c) 7%,var(--surface))}
+.pchip .nmw{display:flex;flex-direction:column;line-height:1.15;padding-right:2px}
+.pchip small{font-size:11px;display:flex;gap:4px;align-items:center;color:var(--text-2)}
+.pchip .rm{border:0;background:transparent;width:22px;height:22px;border-radius:50%;color:var(--text-3);cursor:pointer}
+.pchip .rm:hover{background:var(--surface-2);color:var(--text)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid}
+.badge.st-none{color:var(--text-2);background:var(--surface-2);border-color:var(--border)}
+.badge.st-working{color:var(--ok);background:#effaf2;border-color:#b5e3c3}
+.badge.st-stopped{color:var(--text-2);background:var(--surface-2);border-color:var(--border-strong)}
+.badge.st-error{color:var(--err);background:var(--err-soft);border-color:#f1a3a3}
+/* wait */
+.pill{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--wait-soft);color:var(--wait);border:1px solid var(--wait-border);font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.pill:hover{border-color:var(--wait)}
+.cnt{font-size:11px;font-weight:700;color:var(--wait-text);background:var(--wait);border-radius:99px;padding:0 6px;min-width:18px;text-align:center}
+.waitbox{border:1px solid var(--wait-border);background:var(--wait-soft);border-radius:var(--radius);padding:10px 12px;font-size:13px;max-width:420px}
+.waitbox strong{display:flex;gap:6px;align-items:center;color:var(--wait);font-size:12.5px;margin-bottom:4px}
+.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+/* card */
+.col{background:var(--surface-2);border-radius:var(--radius-lg);padding:10px;width:280px;max-width:100%}
+.colh{font-size:13px;margin:2px 4px 10px;display:flex;align-items:center;gap:8px;font-weight:600}
+.colh .n{color:var(--text-3);font-weight:500}.colh .sum{margin-left:auto;font-size:11.5px;color:var(--text-3);font-weight:500}
+.colh .btn.icon{width:28px;height:28px;min-height:28px;font-size:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px;box-shadow:var(--shadow);display:block;width:100%;text-align:left;cursor:pointer}
+.card:hover,.card.is-hover{border-color:#c9c9d1}
+.card .t{font-weight:600;font-size:13.5px;margin-bottom:6px}
+.card .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.mini{display:inline-flex;align-items:center;gap:4px;font-size:11px;border:1px solid color-mix(in srgb,var(--c,#a1a1aa) 40%,var(--surface));background:color-mix(in srgb,var(--c,#a1a1aa) 7%,var(--surface));border-radius:99px;padding:1px 7px 1px 2px;color:var(--text-2)}
+.mini .av{width:18px;height:18px;font-size:9px;border-radius:5px}.mini .av:not(.agent){border-radius:50%}
+.card .waitbox{margin-top:8px;padding:8px 10px}
+.card.errc{border-color:#f1a3a3}
+/* switcher */
+.sw-btn{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:16px;border:1px solid transparent;background:transparent;padding:4px 8px;border-radius:var(--radius-sm);cursor:pointer}
+.sw-btn:hover{background:var(--surface-2)}
+.bic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;background:var(--bc);color:#fff;font-weight:700}
+.menu{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:6px;width:280px;max-width:100%;list-style:none;margin:6px 0 0}
+.menu li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:var(--radius-sm);font-size:13.5px;cursor:pointer}
+.menu li:hover,.menu li.is-hover{background:var(--surface-2)}
+.menu li[aria-selected=true]{background:var(--accent-soft);font-weight:600}
+.menu .ct{font-size:11px;color:var(--text-3);font-weight:400}.menu .nm{flex:1}
+.menu hr{border:0;border-top:1px solid var(--border);margin:6px 0}
+/* modal */
+.scrim{background:rgba(24,24,27,.45);border-radius:var(--radius);padding:20px;width:100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
+.modal{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);width:520px;max-width:100%;overflow:hidden}
+.modal .mh{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.modal .mh h4{margin:0;font-size:16px;flex:1}
+.modal .mb{padding:16px}.modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border);background:var(--bg);flex-wrap:wrap}
+.modal.confirm{width:400px}
+/* toast */
+.toast{display:flex;align-items:center;gap:10px;background:var(--text);color:var(--surface);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--shadow-lg);font-size:13px;max-width:380px}
+.toast .btn.ghost{color:#c4b5fd}.toast .btn.ghost:hover{background:#27272a;color:#ddd6fe}
+.toast.err{background:var(--err);color:var(--err-text)}.toast.err .btn.ghost{color:var(--err-text);text-decoration:underline}
+.toast .x{color:#d4d4d8}
+/* empty */
+.empty{text-align:center;padding:28px 16px;border:1px dashed var(--border-strong);border-radius:var(--radius-lg);background:var(--surface);max-width:420px;width:100%}
+.empty .ill{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);margin:0 auto 10px;display:grid;place-items:center;color:var(--accent);font-size:20px;font-weight:700}
+.empty h4{margin:0 0 4px;font-size:15px}.empty p{color:var(--text-2);margin:0 0 12px;font-size:13px}
+/* timeline */
+.tl{list-style:none;margin:0;padding:0;max-width:560px;width:100%}
+.tl li{display:flex;gap:10px;margin-bottom:12px;align-items:flex-start}
+.bubble{flex:1;border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;background:var(--surface);min-width:0}
+.bubble.agent{border-color:color-mix(in srgb,var(--c) 35%,var(--surface));background:color-mix(in srgb,var(--c) 5%,var(--surface))}
+.bubble .meta{display:flex;gap:8px;font-size:12px;color:var(--text-3);align-items:center;flex-wrap:wrap}.bubble .meta b{color:var(--text)}
+.bubble p{margin:4px 0 0;font-size:13px}
+.tag{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:1px 5px}
+.tag.ag{background:color-mix(in srgb,var(--c) 14%,var(--surface));color:color-mix(in srgb,var(--c) var(--agent-tag-mix),var(--text))} /* raw colour failed 4.5:1 for orange/green/olive; app.css .tl-tag-agent */
+.tag.ap{background:var(--wait-soft);color:var(--wait);border:1px solid var(--wait-border)}
+.tag.sup{background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}
+.bubble.superseded{background:var(--surface-2);border-style:dashed}
+.bubble.superseded p{color:var(--text-2);text-decoration:line-through;text-decoration-color:var(--text-3)}
+.ev{font-size:12px;color:var(--text-3);padding-left:38px}
+/* copy field */
+.cf{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap;max-width:560px;width:100%;min-width:0}
+.cf output{display:block;flex:1 1 220px;font-family:var(--mono);font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* do/dont */
+.dd{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dd>div{border-radius:var(--radius);padding:12px;border:1px solid}
+.dd .do{border-color:#b5e3c3;background:#f3fbf5}.dd .dont{border-color:#f1a3a3;background:var(--err-soft)}
+.dd h4{margin:0 0 6px;font-size:13px}.dd .do h4{color:var(--ok)}.dd .dont h4{color:var(--err)}
+.dd ul{margin:8px 0 0;padding-left:18px;font-size:13px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:640px){.scrim{padding:10px}.cf output{flex-basis:100%}.cf{max-width:100%}.wrap{padding:16px 12px 40px}section.sg{padding:14px}.dd{grid-template-columns:1fr}.field{min-width:0;flex-basis:100%}.demo{padding:10px}.sw{grid-template-columns:1fr 1fr}.swc .chip{height:44px;font-size:12px}}
+</style></head><body><div class="wrap">
+<header class="top"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" width="32" height="32" rx="9.33"/><circle class="fg" cx="10" cy="16" r="5"/><rect class="fg" x="17.5" y="11" width="9" height="10" rx="2.5"/></svg>Symban</span><span class="pill">Styleguide v1</span><span class="themes" role="group" aria-label="Theme"><button type="button" class="btn" data-set-theme="light" aria-pressed="true">Light</button><button type="button" class="btn" data-set-theme="dark" aria-pressed="false">Dark</button></span></header>
+<p class="lead">Components and tokens for the kanban where people and AI agents coordinate tasks, in a light and a dark theme (K50). Every example below is live and uses the token variables; the Light / Dark buttons above switch the page and re-measure every ratio.</p>
+<p class="note"><b>Token source:</b> every token on this page loads from <code>core/static/css/tokens.css</code> (issue #4, served as <code>/static/css/tokens.css</code>), including <code>--border-input</code>, <code>--err-soft</code>, <code>--accent-hover</code> and <code>--agent-*</code>.</p>
+<nav class="toc" aria-label="Sections"><a href="#logo">Logo · favicon</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#space">Spacing · radius · shadow · focus</a><a href="#buttons">Buttons</a><a href="#inputs">Inputs</a><a href="#title">Inline title</a><a href="#people">Avatar · agent chip · status</a><a href="#wait">Waiting on you</a><a href="#card">Card · column</a><a href="#switcher">Board switcher</a><a href="#modal">Modal · confirm</a><a href="#toast">Toast · empty</a><a href="#timeline">Timeline</a><a href="#copy">Copy field</a><a href="#dodont">Do / Don't</a></nav>
+
+<section class="sg" id="logo"><h2>Logo &amp; favicon (K116)</h2>
+<p class="rule"><b>Rule:</b> the mark is a violet rounded square (<code>--accent</code>, 32×32, rx 9.33) with a dot for the person (<code>circle cx=10 cy=16 r=5</code>) and a rounded rectangle for the agent (<code>rect x=17.5 y=11 w=9 h=10 rx=2.5</code>), both in <code>--accent-text</code>: people are round and agents rounded squares, as in the avatars. The name is “Symban” (capital S); symban.app only as a URL. Below 640px the app's top bar shows only the mark (K82).</p>
+<div class="demo"><span class="logo big"><svg viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" width="32" height="32" rx="9.33"/><circle class="fg" cx="10" cy="16" r="5"/><rect class="fg" x="17.5" y="11" width="9" height="10" rx="2.5"/></svg>Symban</span><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" width="32" height="32" rx="9.33"/><circle class="fg" cx="10" cy="16" r="5"/><rect class="fg" x="17.5" y="11" width="9" height="10" rx="2.5"/></svg>Symban</span><span class="logo fav" aria-label="Favicon size, 16px"><svg viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" width="32" height="32" rx="9.33"/><circle class="fg" cx="10" cy="16" r="5"/><rect class="fg" x="17.5" y="11" width="9" height="10" rx="2.5"/></svg></span></div>
+<p class="rule"><b>Favicon:</b> <code>core/static/favicon.svg</code> repeats the mark in hex, in a single version (K275): #7c3aed edge to edge with #fff symbols in light and dark browsers alike, no <code>prefers-color-scheme</code>. <code>core/test_tokens.py</code> keeps those hex equal to the light <code>--accent</code> / <code>--accent-text</code>. The in-app logo still follows the theme. <code>apple-touch-icon.png</code> is 180×180, full bleed (iOS rounds it). Files for docs: <code>docs/design/symban-mark.svg</code>, <code>symban-wordmark-light.svg</code>, <code>symban-wordmark-dark.svg</code>.</p>
+<p class="rule"><b>Contrast (non-text, 3:1):</b> mark on the square 5.70 (light) / 6.75 (dark); favicon square on the tab 4.35 (light tab #dee1e6) / 2.83 (dark tab #202124): below 3:1 on a dark tab, accepted in K275 because the white symbols carry the mark (16:1).</p>
+</section>
+
+<section class="sg" id="colour"><h2>1. Colour</h2>
+<p class="rule"><b>Rule:</b> ratios are measured in the browser (WCAG 2.1 relative luminance) against the pairing each token is actually used with. AA = 4.5:1 for normal text, 3:1 for large text and UI components.</p>
+<h3>Neutral</h3><div class="sw" data-pal="neutral"></div>
+<h3>Accent</h3><div class="sw" data-pal="accent"></div>
+<h3>Semantic</h3><div class="sw" data-pal="semantic"></div>
+<h3>Agent colours (8)</h3><p class="rule"><b>Rule:</b> each agent picks one of these at creation; it fills the agent avatar (<code>--agent-text</code> initial, white in both themes) and tints its chip/bubble. Colour is identity, never status.</p><div class="sw" data-pal="agent"></div>
+<h3>Contrast summary</h3><div class="tscroll"><table id="ctab"><thead><tr><th>Foreground</th><th>Background</th><th>Ratio</th><th>Need</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="sg" id="type"><h2>Typography (Inter)</h2>
+<p class="rule"><b>Rule:</b> base 14px / 1.45. Headings 600–700 with −0.02em tracking. Never go below 11px; 11px is only for counts and uppercase labels.</p>
+<div class="tscroll"><table><thead><tr><th>Name</th><th>Sample</th><th>Spec</th></tr></thead><tbody>
+<tr><td>Display / page title</td><td style="font-size:20px;font-weight:700;letter-spacing:-.02em">Prospecting board</td><td>20 / 700</td></tr>
+<tr><td>Section title</td><td style="font-size:16px;font-weight:700">Task details</td><td>16 / 700</td></tr>
+<tr><td>Card title</td><td style="font-size:13.5px;font-weight:600">Call Acme about renewal</td><td>13.5 / 600</td></tr>
+<tr><td>Body</td><td>Assign people and agents to tasks.</td><td>14 / 400</td></tr>
+<tr><td>Small / meta</td><td style="font-size:12.5px;color:var(--text-2)">Updated 5 min ago</td><td>12.5 / 400 · --text-2</td></tr>
+<tr><td>Caption / label</td><td style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:var(--text-3)">Boards</td><td>11 / 600 caps · --text-3</td></tr>
+<tr><td>Mono</td><td style="font-family:var(--mono);font-size:12px">https://symban.app/mcp</td><td>12 · --mono</td></tr>
+</tbody></table></div></section>
+
+<section class="sg" id="space"><h2>Spacing · radius · shadow · focus</h2>
+<p class="rule"><b>Rule:</b> 4px base grid. Use 4/8/12/16/20/24 only. Card gap 8, column gap 12, page padding 20–24.</p>
+<div class="tscroll"><table><tbody>
+<tr><td style="width:90px"><code>4</code></td><td><div class="sp" style="width:4px"></div></td></tr><tr><td><code>8</code></td><td><div class="sp" style="width:8px"></div></td></tr><tr><td><code>12</code></td><td><div class="sp" style="width:12px"></div></td></tr><tr><td><code>16</code></td><td><div class="sp" style="width:16px"></div></td></tr><tr><td><code>20</code></td><td><div class="sp" style="width:20px"></div></td></tr><tr><td><code>24</code></td><td><div class="sp" style="width:24px"></div></td></tr></tbody></table></div>
+<h3>Radius</h3><div class="demo"><div class="cell"><div class="rbox" style="border-radius:var(--radius-sm)"></div><code>--radius-sm 6</code></div><div class="cell"><div class="rbox" style="border-radius:var(--radius)"></div><code>--radius 10</code></div><div class="cell"><div class="rbox" style="border-radius:var(--radius-lg)"></div><code>--radius-lg 14</code></div><div class="cell"><div class="rbox" style="border-radius:99px"></div><code>pill 99px</code></div></div>
+<p class="rule"><b>Rule:</b> sm for buttons/inputs, default for cards/menus, lg for columns/modals, pill for chips and badges.</p>
+<h3>Shadows</h3><div class="demo"><div class="shbox" style="box-shadow:var(--shadow)">--shadow (cards)</div><div class="shbox" style="box-shadow:var(--shadow-lg)">--shadow-lg (overlays)</div></div>
+<h3>Focus ring</h3><div class="demo"><button class="btn is-focus">--focus</button><button class="btn primary is-focus">On primary</button></div>
+<p class="rule"><b>Rule:</b> all interactive elements use <code>:focus-visible{box-shadow:var(--focus)}</code> (3px gap in the surface colour + 2px accent). Never remove it without a replacement. Text fields use the accent border + soft halo variant.</p>
+</section>
+
+<section class="sg" id="buttons"><h2>2. Buttons</h2>
+<p class="rule"><b>Rule:</b> one primary per view. Danger only for destructive confirmations. Icon-only buttons always need <code>aria-label</code> and a 34px+ hit area.</p>
+<div class="tscroll"><table><thead><tr><th>Variant</th><th>Default</th><th>Hover</th><th>Focus-visible</th><th>Disabled</th></tr></thead><tbody>
+<tr><td>Primary</td><td><button class="btn primary">Create task</button></td><td><button class="btn primary is-hover">Create task</button></td><td><button class="btn primary is-focus">Create task</button></td><td><button class="btn primary" disabled>Create task</button></td></tr>
+<tr><td>Secondary</td><td><button class="btn">Details</button></td><td><button class="btn is-hover">Details</button></td><td><button class="btn is-focus">Details</button></td><td><button class="btn" disabled>Details</button></td></tr>
+<tr><td>Ghost</td><td><button class="btn ghost">Cancel</button></td><td><button class="btn ghost is-hover">Cancel</button></td><td><button class="btn ghost is-focus">Cancel</button></td><td><button class="btn ghost" disabled>Cancel</button></td></tr>
+<tr><td>Danger</td><td><button class="btn danger">Delete board</button></td><td><button class="btn danger is-hover">Delete board</button></td><td><button class="btn danger is-focus">Delete board</button></td><td><button class="btn danger" disabled>Delete board</button></td></tr>
+<tr><td>Approve (wait)</td><td><button class="btn wait sm">Approve</button></td><td colspan="3" class="hint">Only inside a “Waiting on you” box.</td></tr>
+<tr><td>Icon-only</td><td><button class="btn icon" aria-label="Board settings">⋯</button></td><td><button class="btn icon is-hover" aria-label="Board settings">⋯</button></td><td><button class="btn icon is-focus" aria-label="Board settings">⋯</button></td><td><button class="btn icon" aria-label="Board settings" disabled>⋯</button></td></tr>
+</tbody></table></div>
+<p class="hint">Disabled uses --text-3 on --surface-2 (exempt from WCAG contrast, but kept ≥4.5:1 anyway).</p>
+</section>
+
+<section class="sg" id="inputs"><h2>Text input · textarea · select</h2>
+<p class="rule"><b>Rule:</b> always a visible <code>&lt;label&gt;</code>. Errors: red border + message linked with <code>aria-describedby</code> and <code>aria-invalid="true"</code>; never colour alone (the message has an icon and text).</p>
+<div class="demo">
+<div class="field"><label for="i1">Default</label><input class="inp" id="i1" placeholder="Task title"></div>
+<div class="field"><label for="i2">Hover</label><input class="inp is-hover" id="i2" value="Call Acme"></div>
+<div class="field"><label for="i3">Focus-visible</label><input class="inp is-focus" id="i3" value="Call Acme"></div>
+<div class="field"><label for="i4">Disabled</label><input class="inp" id="i4" value="Read-only" disabled></div>
+<div class="field"><label for="i5">Board name (error)</label><input class="inp" id="i5" value="Prospecting" aria-invalid="true" aria-describedby="i5e"><span class="ferr" id="i5e">⚠ A board with this name already exists</span></div>
+<div class="field"><label for="t1">Description (textarea)</label><textarea class="inp" id="t1" rows="3">Agent drafts the email; I approve before sending.</textarea><p class="hint">Markdown supported.</p></div>
+<div class="field"><label for="s1">Select</label><select class="inp" id="s1"><option>+ Add person or agent…</option><optgroup label="People"><option>the owner</option></optgroup><optgroup label="Agents"><option>SDR Agent</option></optgroup></select></div>
+<div class="field"><label for="s2">Select (disabled)</label><select class="inp" id="s2" disabled><option>Dev</option></select></div>
+</div></section>
+
+<section class="sg" id="title"><h2>Inline-editable title</h2>
+<p class="rule"><b>Rule:</b> rendered as a button (“Rename board”); click/Enter swaps to an input; Enter saves, Esc cancels. <b>Board names are unique per workspace</b> — validate on save and keep the input open with the error.</p>
+<div class="demo" style="flex-direction:column;align-items:stretch">
+<div class="cell"><span class="lbl">Default / hover</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ititle" aria-label="Rename board: Dev" style="width:auto">Dev</button><button class="ititle is-hover" aria-label="Rename board: Dev" style="width:auto">Dev ✎</button></div></div>
+<div class="cell"><span class="lbl">Editing (focus)</span><input class="ititle" value="Dev board" aria-label="Board name"></div>
+<div class="cell"><span class="lbl">Error</span><input class="ititle" value="Marketing" aria-label="Board name" aria-invalid="true" aria-describedby="tte"><span class="ferr" id="tte">⚠ A board with this name already exists</span></div>
+</div></section>
+
+<section class="sg" id="people"><h2>Avatar · agent chip · agent status</h2>
+<p class="rule"><b>Rule:</b> people are <b>round</b> avatars filled with <code>Person.color</code> and <b>white initials</b>; agents are <b>rounded squares</b> in their own colour with a status dot. Status is always also written as text (chip label or badge).</p>
+<div class="demo">
+<div class="cell"><span class="lbl">Person</span><span class="av" style="--c:#0369a1" aria-hidden="true">RM</span></div>
+<div class="cell"><span class="lbl">Agent</span><span class="av agent st-working" data-st style="--c:var(--agent-orange)" aria-hidden="true">S</span></div>
+<div class="cell"><span class="lbl">Person chip</span><span class="pchip"><span class="av sm" style="--c:#0369a1">RM</span><span class="nmw">the owner</span><button class="rm" aria-label="Remove the owner">×</button></span></div>
+<div class="cell"><span class="lbl">Agent chips (per-agent status)</span><div style="display:flex;gap:6px;flex-wrap:wrap">
+<span class="pchip agent" style="--c:var(--agent-orange)"><span class="av sm agent st-working" data-st>S</span><span class="nmw">SDR Agent<small class="st-working"><span class="dot"></span>Working</small></span><button class="rm" aria-label="Remove SDR Agent">×</button></span>
+<span class="pchip agent" style="--c:var(--agent-blue)"><span class="av sm agent st-stopped" data-st>C</span><span class="nmw">Code Agent<small class="st-stopped"><span class="dot"></span>Stopped</small></span><button class="rm" aria-label="Remove Code Agent">×</button></span>
+<span class="pchip agent" style="--c:var(--agent-green)"><span class="av sm agent st-error" data-st>A</span><span class="nmw">Calendar Agent<small class="st-error"><span class="dot"></span>Error</small></span><button class="rm" aria-label="Remove Calendar Agent">×</button></span>
+<span class="pchip agent" style="--c:var(--agent-pink)"><span class="av sm agent st-none" data-st>R</span><span class="nmw">Review Agent<small class="st-none"><span class="dot"></span>No status</small></span><button class="rm" aria-label="Remove Review Agent">×</button></span></div></div>
+</div>
+<h3>Status badges</h3>
+<div class="demo"><span class="badge st-none"><span class="dot"></span>No status</span><span class="badge st-working"><span class="dot"></span>Working</span><span class="badge st-stopped"><span class="dot"></span>Stopped</span><span class="badge st-error"><span class="dot"></span>Error</span></div>
+<p class="rule"><b>Rule:</b> <b>one status per assigned agent</b>, scoped to the task. Working = <code>--ok</code> (pulses; static under reduced-motion), Stopped = <code>--idle</code>, Error = <code>--err</code>, none = neutral outline.</p>
+</section>
+
+<section class="sg" id="wait"><h2>“Waiting on you” banner &amp; global counter</h2>
+<p class="rule"><b>Rule:</b> amber (<code>--wait*</code>) is reserved for things that need a human. <b>At most one open approval per task</b>; the counter in the top bar and board list sums open approvals.</p>
+<div class="demo">
+<div class="cell"><span class="lbl">Global counter (top bar)</span><button class="pill" style="cursor:pointer" aria-label="3 tasks waiting on you"><span class="dot" style="--st:var(--wait)"></span>3 waiting on you</button></div>
+<div class="cell"><span class="lbl">Board-list count</span><span style="display:flex;gap:8px;align-items:center"><span class="bic" style="--bc:var(--agent-orange)">P</span>Prospecting <span class="cnt" aria-label="2 waiting on you">2</span></span></div>
+<div class="cell" style="flex:1;min-width:260px"><span class="lbl">Banner</span><div class="waitbox" role="region" aria-label="Waiting on you"><strong><span class="dot" style="--st:var(--wait)"></span>Waiting on you · SDR Agent</strong>Approve sending the follow-up email to Acme?<div class="acts"><button class="btn wait sm">Approve</button><button class="btn sm">Details</button></div></div></div>
+</div></section>
+
+<section class="sg" id="card"><h2>Task card &amp; column header</h2>
+<p class="rule"><b>Rule:</b> cards show title, then one mini chip per assignee; agent chips carry their own status dot + label (screen-reader text). Error state adds a red border and the error text, not just the dot.</p>
+<div class="demo">
+<div class="col"><div class="colh">Contacted <span class="n">3</span><span class="sum">$12k</span><button class="btn ghost icon" aria-label="Add task to Contacted">+</button></div>
+<button class="card"><div class="t">Follow up with Acme</div><span class="hint">Due Nov 5</span><div class="chips">
+<span class="mini"><span class="av" style="--c:#0369a1">RM</span>the owner</span>
+<span class="mini" style="--c:var(--agent-orange)"><span class="av agent">S</span><span class="st-working" style="display:inline-flex;gap:3px;align-items:center"><span class="dot"></span>Working</span></span>
+<span class="mini" style="--c:var(--agent-violet)"><span class="av agent">C</span><span class="st-stopped" style="display:inline-flex;gap:3px;align-items:center"><span class="dot"></span>Stopped</span></span></div>
+<div class="waitbox"><strong><span class="dot" style="--st:var(--wait)"></span>Waiting on you</strong>Approve email draft?</div></button>
+<button class="card is-hover"><div class="t">Hover state</div><div class="chips"><span class="mini" style="--c:var(--agent-blue)"><span class="av agent">C</span><span class="st-working" style="display:inline-flex;gap:3px;align-items:center"><span class="dot"></span>Working</span></span></div></button>
+<button class="card is-focus"><div class="t">Focus-visible state</div><div class="chips"><span class="mini"><span class="av" style="--c:#4338ca">AN</span>Ana</span></div></button>
+<button class="card errc"><div class="t">Sync calendar invite</div><div class="chips"><span class="mini" style="--c:var(--agent-green)"><span class="av agent">A</span><span class="st-error" style="display:inline-flex;gap:3px;align-items:center;color:var(--err)"><span class="dot"></span>Error</span></span></div><p class="ferr" style="margin:6px 0 0">⚠ Google token expired</p></button>
+<button class="btn ghost" style="width:100%;text-align:left">+ Add task</button></div>
+</div></section>
+
+<section class="sg" id="switcher"><h2>Board switcher dropdown</h2>
+<p class="rule"><b>Rule:</b> trigger is a button with <code>aria-haspopup="listbox"</code> + <code>aria-expanded</code>; current board is <code>aria-selected</code>; arrow keys move, Enter selects, Esc closes. Shows waiting counts per board.</p>
+<div class="demo"><div class="cell"><button class="sw-btn" aria-haspopup="listbox" aria-expanded="true"><span class="bic" style="--bc:var(--agent-blue)">D</span>Dev ▾</button>
+<ul class="menu" role="listbox" aria-label="Boards">
+<li role="option" aria-selected="false"><span class="bic" style="--bc:var(--agent-orange)">P</span><span class="nm">Prospecting<br><span class="ct">8 tasks</span></span><span class="cnt" aria-label="2 waiting on you">2</span></li>
+<li role="option" aria-selected="true"><span class="bic" style="--bc:var(--agent-blue)">D</span><span class="nm">Dev<br><span class="ct">12 tasks</span></span></li>
+<li role="option" aria-selected="false" class="is-hover"><span class="bic" style="--bc:var(--agent-violet)">M</span><span class="nm">Marketing<br><span class="ct">5 tasks</span></span></li>
+<hr><li role="option" aria-selected="false" style="color:var(--accent);font-weight:600">+ New board</li></ul></div></div></section>
+
+<section class="sg" id="modal"><h2>Modal shell &amp; destructive confirm</h2>
+<p class="rule"><b>Rule:</b> <code>role="dialog"</code> + <code>aria-modal</code> + labelled by the title; focus moves in, is trapped, and returns to the trigger. Close (×) is icon-only with aria-label. Destructive confirm names the object, the consequence, and uses a danger button labelled with the verb (not “OK”).</p>
+<div class="demo" style="flex-direction:column"><div class="scrim">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="mh"><h4 id="mt">New board</h4><button class="btn ghost icon" aria-label="Close">×</button></div>
+<div class="mb"><div class="field"><label for="nb">Board name</label><input class="inp" id="nb" value="Dev" aria-invalid="true" aria-describedby="nbe"><span class="ferr" id="nbe">⚠ A board with this name already exists</span></div></div>
+<div class="mf"><button class="btn ghost">Cancel</button><button class="btn primary" disabled>Create board</button></div></div></div>
+<div class="scrim"><div class="modal confirm" role="alertdialog" aria-modal="true" aria-labelledby="ct" aria-describedby="cd"><div class="mh"><h4 id="ct">Delete “Marketing”?</h4></div>
+<div class="mb"><p id="cd" style="margin:0;font-size:13.5px;color:var(--text-2)">5 tasks and their timelines will be permanently deleted. Agents assigned to them will stop. This can’t be undone.</p></div>
+<div class="mf"><button class="btn ghost">Cancel</button><button class="btn danger">Delete board</button></div></div></div></div></section>
+
+<section class="sg" id="toast"><h2>Toast &amp; empty state</h2>
+<p class="rule"><b>Rule:</b> toasts live in an <code>aria-live="polite"</code> region (errors: <code>role="alert"</code>), auto-dismiss after 5s except errors, and offer Undo for reversible actions.</p>
+<div class="demo" aria-live="polite"><div class="toast" role="status">Task moved to Done<button class="btn ghost sm">Undo</button><button class="btn ghost icon sm x" aria-label="Dismiss" style="width:28px">×</button></div>
+<div class="toast err" role="alert">Couldn’t reach Code Agent<button class="btn ghost sm">Retry</button></div></div>
+<p class="rule"><b>Rule:</b> empty states say what goes here and give one primary action.</p>
+<div class="demo"><div class="empty"><div class="ill" aria-hidden="true">+</div><h4>No agents yet</h4><p>Create an agent and connect it with its MCP URL to start assigning tasks.</p><button class="btn primary">+ Create agent</button></div></div>
+</section>
+
+<section class="sg" id="timeline"><h2>Timeline / comment item</h2>
+<p class="rule"><b>Rule:</b> human comments: white bubble, round avatar. Agent comments: tinted with the agent colour + “Agent” tag. When a new approval is requested, the previous open one becomes <b>Superseded</b> (dashed, struck-through, grey tag) — only one is ever actionable.</p>
+<div class="demo"><ul class="tl">
+<li><span class="av" style="--c:#0369a1" aria-hidden="true">RM</span><div class="bubble"><div class="meta"><b>the owner</b><time>10:02</time></div><p>Please draft a follow-up for Acme.</p></div></li>
+<li><span class="av agent" style="--c:var(--agent-orange)" aria-hidden="true">S</span><div class="bubble agent superseded" style="--c:var(--agent-orange)"><div class="meta"><b>SDR Agent</b><span class="tag ag">Agent</span><span class="tag sup">Superseded</span><time>10:05</time></div><p>Approval requested: send draft v1 to Acme?</p></div></li>
+<li><span class="av agent" style="--c:var(--agent-orange)" aria-hidden="true">S</span><div class="bubble agent" style="--c:var(--agent-orange)"><div class="meta"><b>SDR Agent</b><span class="tag ag">Agent</span><span class="tag ap">Waiting on you</span><time>10:11</time></div><p>Approval requested: send draft v2 (shorter subject) to Acme?</p><div class="acts"><button class="btn wait sm">Approve</button><button class="btn sm">Reply</button></div></div></li>
+<li class="ev">Code Agent status changed to Stopped · 10:12</li>
+</ul></div></section>
+
+<section class="sg" id="copy"><h2>Copy field (MCP URL)</h2>
+<p class="rule"><b>Rule:</b> secrets are masked by default. Reveal toggles (<code>aria-pressed</code>); Copy copies the real value even when masked and announces “Copied” via a live region.</p>
+<div class="demo" style="flex-direction:column;align-items:stretch">
+<div class="cell"><span class="lbl" id="cfl">MCP header (for https://symban.app/mcp)</span><div class="cf"><output id="cfv" aria-labelledby="cfl">Authorization: Bearer sym_••••••••••••</output><button class="btn sm" id="rev" aria-pressed="false">Reveal</button><button class="btn sm primary" id="cpy">Copy</button></div><span class="hint" id="cfs" aria-live="polite">Keep this secret — anyone with it can act in the workspace. The token goes in the header, never in the URL.</span></div>
+<div class="cell"><span class="lbl">Revealed · copied</span><div class="cf"><output>Authorization: Bearer sym_7f3k29xq8b1m</output><button class="btn sm" aria-pressed="true">Hide</button><button class="btn sm primary">✓ Copied</button></div></div>
+</div></section>
+
+<section class="sg" id="dodont"><h2>Do / Don't</h2>
+<h3>Agent colour</h3><div class="dd">
+<div class="do"><h4>✓ Do</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pchip agent" style="--c:var(--agent-pink)"><span class="av sm agent st-error" data-st>R</span><span class="nmw">Review Agent<small class="st-error"><span class="dot"></span>Error</small></span></span></div><ul><li>Use the colour only for the agent’s avatar, chip tint and bubble tint.</li><li>Show status with the status dot + text label.</li><li>Pick different colours for agents on the same board.</li></ul></div>
+<div class="dont"><h4>✗ Don't</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pchip" style="background:var(--agent-green);color:#a7f3d0;border-color:var(--agent-green)">Calendar Agent</span></div><ul><li>Use red/green agent colours to mean error/success.</li><li>Put coloured text on a coloured fill (e.g. light green on green = poor contrast).</li><li>Add new hues outside the 8-colour palette.</li></ul></div></div>
+<h3>Accessibility</h3><div class="dd">
+<div class="do"><h4>✓ Do</h4><ul><li>Keep the <code>--focus</code> ring on every interactive element.</li><li>Label icon buttons (<code>aria-label="Board settings"</code>).</li><li>Pair every colour state with text or an icon.</li><li>Respect <code>prefers-reduced-motion</code> for the pulsing dot.</li><li>Keep tap targets ≥ 28px, 34px for primary actions.</li></ul></div>
+<div class="dont"><h4>✗ Don't</h4><ul><li>Use <code>--text-3</code> for anything smaller than 11px, or on <code>--border</code>/darker.</li><li>Rely on placeholder text as the label.</li><li>Use “OK” on a destructive confirm.</li><li>Hide errors in a toast only — keep them next to the field.</li></ul></div></div>
+</section>
+</div>
+<script>
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const lum=h=>{h=h.replace('#','');if(h.length==3)h=[...h].map(c=>c+c).join('');const [r,g,b]=[0,2,4].map(i=>{let c=parseInt(h.substr(i,2),16)/255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const hex=v=>{v=v.trim();if(v.startsWith('#'))return v.length==4?'#'+[...v.slice(1)].map(c=>c+c).join(''):v;return v};
+// [token, swatch-fg token-or-hex, usage pairing bg, need]
+const P={neutral:[["--text","--surface",4.5],["--text-2","--surface",4.5],["--text-3","--surface",4.5],["--text-3","--surface-2",4.5],["--text-3","--bg",4.5],["--bg","--text",4.5,1],["--surface","--text",4.5,1],["--surface-2","--text",4.5,1],["--border","--surface",1.0,0,"decorative"],["--border-strong","--surface",1.0,0,"decorative only (1.73:1 fails 3:1 for inputs)"],["--border-input","--surface",3,0,"input border (UI 3:1)"]],
+accent:[["--accent","--surface",4.5],["--accent-text","--accent",4.5],["--accent-hover","--accent-text",4.5,1,"primary button hover"],["--accent","--accent-soft",4.5],["--accent-soft","--text",4.5,1]],
+semantic:[["--ok","--surface",4.5],["--err","--surface",4.5],["--err","--err-soft",4.5],["--idle","--surface",4.5],["--wait","--surface",4.5],["--wait","--wait-soft",4.5],["--wait-text","--wait",4.5,0,"--wait-text on --wait (buttons, count)"],["--err-text","--err",4.5,0,"--err-text on --err (danger)"],["--ok-text","--ok",4.5,0,"--ok-text on --ok (done check)"],["--wait-border","--wait-soft",1.0,0,"decorative"]],
+agent:["orange","blue","violet","green","indigo","olive","pink","slate"].map(c=>["--agent-text","--agent-"+c,4.5,0,"--agent-text initial on --agent-"+c])};
+const val=t=>t.startsWith('--')?hex(css(t)):t;
+function render(){
+const rows=[];
+for(const [k,list] of Object.entries(P)){const el=document.querySelector(`[data-pal=${k}]`);
+ el.innerHTML=list.map(([fg,bg,need,swap,note])=>{const f=val(fg),b=val(bg),r=cr(f,b),ok=r>=need;
+  const name=k=="agent"?bg:(swap?fg:fg), shown=k=="agent"?b:(swap?f:f);
+  const chipBg=k=="agent"?b:(swap?f:b), chipFg=k=="agent"?f:(swap?b:f);
+  rows.push([fg,bg,r,need,ok,note]);
+  return `<div class="swc"><div class="chip" style="background:${chipBg};color:${chipFg}">Aa ${k=="agent"?bg.replace('--agent-',''):''}</div><div class="info"><code>${name}</code> ${shown}<br>${note||`${fg} on ${bg}`}: <b>${r.toFixed(2)}:1</b> <span class="${ok?'pass':'fail'}">${need<=1?'n/a':ok?'AA pass':'AA fail'}</span></div></div>`}).join('')}
+document.querySelector('#ctab tbody').innerHTML=rows.filter(r=>r[3]>1).map(([f,b,r,n,ok])=>`<tr><td><code>${f}</code></td><td><code>${b}</code></td><td>${r.toFixed(2)}:1</td><td>${n}:1</td><td class="${ok?'pass':'fail'}">${ok?'Pass':'Fail'}</td></tr>`).join('');
+window.__contrast=rows.map(r=>[r[0],r[1],+r[2].toFixed(2),r[3],r[4]]);
+// extra measured pairs used by components
+const extra=[["--text-3","--surface-2"],["--ok","#effaf2"],["--err","--err-soft"],["--text-2","--surface-2"]];
+window.__extra=extra.map(([a,b])=>[a,b,+cr(val(a),val(b)).toFixed(2)]);
+}
+render();
+// Light / Dark (K50): the app sets the same attribute from the account menu.
+document.querySelectorAll('[data-set-theme]').forEach(b=>b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.setTheme;document.querySelectorAll('[data-set-theme]').forEach(o=>o.setAttribute('aria-pressed',o===b));render()});
+// copy field
+const real="Authorization: Bearer sym_7f3k29xq8b1m",mask="Authorization: Bearer sym_••••••••••••";
+rev.onclick=()=>{const on=rev.getAttribute('aria-pressed')!="true";rev.setAttribute('aria-pressed',on);rev.textContent=on?"Hide":"Reveal";cfv.textContent=on?real:mask};
+cpy.onclick=()=>{navigator.clipboard?.writeText(real).catch(()=>{});cpy.textContent="✓ Copied";cfs.textContent="Copied to clipboard";setTimeout(()=>{cpy.textContent="Copy"},2000)};
+</script></body></html>

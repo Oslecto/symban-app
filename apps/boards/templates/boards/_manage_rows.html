@@ -1,0 +1,66 @@
+{% load site_urls %}
+{% comment %}
+The rows of the "Boards" area (K403.1); an active row's Settings opens the board's settings section (K409.1). Params: page (ManagePage), archived (the
+tab), cols (the sm grid columns of this tab). Each cell carries its column name for
+screen readers, since the column heads are drawn for sighted users only.
+{% endcomment %}
+<div class="rounded-[var(--radius)] border border-border bg-surface shadow-[var(--shadow)]">
+    <div aria-hidden="true" class="hidden gap-3 border-b border-border px-3 py-2 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-text-3 sm:grid {{ cols }}">
+        <span>Board</span><span>Visibility</span><span>Team</span><span>People</span><span>Your access</span>{% if archived %}<span>Archived</span>{% endif %}<span class="sr-only">Actions</span>
+    </div>
+    <ul aria-label="{% if archived %}Archived boards{% else %}Active boards{% endif %}" class="divide-y divide-border">
+        {% for row in page.rows %}
+            <li data-board-row="{{ row.id }}" class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-3 py-2.5 {{ cols }}{% if row.id == page.current_id %} bg-accent-soft{% endif %}">
+                <div class="flex min-w-0 items-center gap-2">
+                    <a href="{% board_url row.id row.name %}" class="truncate text-[13.5px] font-semibold text-text hover:underline">{{ row.name }}</a>
+                    {% if row.id == page.current_id %}<span class="inline-flex flex-none items-center rounded-full border border-accent px-1.5 text-[10.5px] font-semibold leading-[16px] text-accent">Current</span>{% endif %}
+                </div>
+                <div class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-text-2 sm:contents">
+                    <span class="inline-flex items-center gap-1"><span class="sr-only">Visibility: </span>{% if row.visibility == "private" %}{% include "boards/_lock_icon.html" %}Private{% elif row.visibility == "team" %}{% include "boards/_team_icon.html" %}Team{% else %}{% include "boards/_globe_icon.html" %}Workspace{% endif %}</span>
+                    <span class="min-w-0 truncate"><span class="sr-only">Team: </span>{% if row.team %}{{ row.team.name }}{% else %}<span aria-hidden="true" class="hidden text-text-3 sm:inline">—</span><span class="sr-only">none</span>{% endif %}</span>
+                    <span><span class="sr-only">People: </span>{% if row.visibility == "workspace" %}Everyone · {{ row.people_count }}{% else %}{{ row.people_count }} {{ row.people_count|pluralize:"person,people" }}{% endif %}</span>
+                    <span><span class="sr-only">Your access: </span><span class="inline-flex items-center rounded-full border px-2 text-[11px] font-semibold leading-[18px]{% if row.your_access == "owner" or row.your_access == "leader" %} border-wait-border bg-wait-soft text-text{% else %} border-border bg-surface-2 text-text-2{% endif %}">{% if row.your_access == "workspace" %}Workspace{% elif row.your_access == "added" %}Added{% elif row.your_access == "team_member" %}Team member{% elif row.your_access == "leader" %}Leader access{% elif row.your_access == "owner" %}Owner access{% else %}Agent{% endif %}</span></span>
+                    {% if archived %}<span class="text-text-3">Archived {{ row.archived_at|date:"M j, Y" }}</span>{% endif %}
+                </div>
+                <div class="col-start-2 row-start-1 flex items-center justify-end gap-1 sm:col-start-auto sm:row-start-auto">
+                    {% if archived %}
+                        <form method="post" action="{% url 'boards:unarchive' row.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="from" value="manage">
+                            <button type="submit" aria-label="Restore {{ row.name }}" class="min-h-11 rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 text-xs font-medium text-text hover:border-border-strong sm:min-h-[30px]">Restore</button>
+                        </form>
+                    {% else %}
+                        <a href="{% board_url row.id row.name %}" aria-label="Open {{ row.name }}" class="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] px-2.5 text-xs font-medium text-text hover:bg-surface-2 sm:min-h-[30px]">Open</a>
+                        <a href="{% url 'boards:settings' row.id %}" aria-label="Settings of {{ row.name }}" class="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 text-xs font-medium text-text hover:border-border-strong sm:min-h-[30px]">Settings</a>
+                        <details class="relative" data-menu>
+                            <summary aria-label="More actions for {{ row.name }}" class="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-[var(--radius-sm)] text-text-2 hover:bg-surface-2 hover:text-text sm:h-[30px] sm:w-[30px] [&::-webkit-details-marker]:hidden [[open]>&]:bg-surface-2">
+                                <span aria-hidden="true">⋯</span>
+                            </summary>
+                            <div class="absolute right-0 top-full z-20 mt-1 w-52 rounded-[var(--radius)] border border-border bg-surface py-1 text-[13px] shadow-[var(--shadow-lg)]">
+                                <a href="{% url 'boards:access' row.id %}" class="block px-3 py-2 text-text hover:bg-surface-2">{% if row.can_manage %}Manage access{% else %}See access{% endif %}</a>
+                                <a href="{% url 'playbooks:read' row.id %}" class="block px-3 py-2 text-text hover:bg-surface-2">Playbook</a>
+                                <div class="my-1 border-t border-border"></div>
+                                <button type="button" command="show-modal" commandfor="archive-board-{{ row.id }}" class="block w-full px-3 py-2 text-left text-err hover:bg-surface-2">Archive…</button>
+                            </div>
+                        </details>
+                        <dialog id="archive-board-{{ row.id }}" role="alertdialog" aria-modal="true" aria-labelledby="archive-board-{{ row.id }}-title" aria-describedby="archive-board-{{ row.id }}-body"
+                                class="confirm-dialog m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[var(--radius)] border border-border bg-surface p-5 text-text shadow-[var(--shadow-lg)] backdrop:bg-black/40">
+                            <h2 id="archive-board-{{ row.id }}-title" class="text-sm font-semibold">Archive {{ row.name }}?</h2>
+                            <p id="archive-board-{{ row.id }}-body" class="mt-2 text-[13px] text-text-2">It leaves the board switcher for everyone, and its agents and integrations stop. Nothing is deleted: tasks, columns and history stay, and you can restore it from Archived.</p>
+                            <div class="mt-4 flex flex-wrap justify-end gap-2">
+                                <form method="dialog">
+                                    <button type="submit" autofocus class="min-h-[44px] rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong sm:min-h-0">Cancel</button>
+                                </form>
+                                <form method="post" action="{% url 'boards:archive' row.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="from" value="manage">
+                                    <button type="submit" class="min-h-[44px] rounded-[var(--radius-sm)] border border-err bg-err px-3 py-[7px] text-[13px] font-medium text-err-text sm:min-h-0">Archive board</button>
+                                </form>
+                            </div>
+                        </dialog>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</div>

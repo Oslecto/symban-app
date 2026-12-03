@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+The public form's page (K135.2, K140 prototype screen 3): one card of at
+most 440px, for anyone with the link and with no session, so the app's
+header and menu are left out (block body). `embed` (?embed=1, in another
+site's iframe): no brand. States: form (with its field errors, a banner for
+"too many", "expired" and our own errors), sent, closed (410), not_ready
+(503) and not_found (404). Only Turnstile's script loads from outside, and
+only while the form is shown.
+{% endcomment %}
+
+{% block title %}{% if form %}{{ form.title }}{% else %}Form not found{% endif %}{% endblock %}
+
+{% block extra_head %}
+    {% if state == "form" %}
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+        <script src="{% static 'integrations/public_form.js' %}" defer></script>
+    {% endif %}
+{% endblock %}
+
+{% block body_class %}min-h-screen bg-bg text-text{% endblock %}
+
+{% block body %}
+{% comment %}Embedded, the host's iframe is the frame: no gutter, so Turnstile's widget (300px at least) fits a 320px iframe.{% endcomment %}
+<main class="flex min-h-screen flex-col items-center {% if embed %}p-0{% else %}px-4 py-8 sm:py-12{% endif %}">
+    <section class="w-full max-w-[440px] overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface shadow-[var(--shadow)]"
+             aria-labelledby="form-title">
+        {% if state == "form" %}
+            <header class="grid gap-1.5 px-4 pt-5 sm:px-6 sm:pt-6">
+                {% if not embed %}{% include "core/includes/logo.html" %}{% endif %}
+                <h1 id="form-title" class="text-xl font-bold tracking-[-0.02em] {% if not embed %}mt-2{% endif %}">{{ form.title }}</h1>
+                {% if form.intro %}<p class="text-sm text-text-2">{{ form.intro }}</p>{% endif %}
+            </header>
+            <form method="post" action="{{ action }}" class="grid gap-4 px-4 pb-5 pt-4 sm:px-6 sm:pb-6" novalidate data-public-form>
+                <input type="hidden" name="token" value="{{ token }}">
+                {% if banner %}
+                    <p role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-sm text-err">{{ banner }}</p>
+                {% elif field_errors %}
+                    <p role="alert" class="text-sm text-err"><strong>Check {% if field_errors == 1 %}one field{% else %}{{ field_errors }} fields{% endif %}.</strong> They are marked below.</p>
+                {% endif %}
+                {% for field in fields %}
+                    {% include "integrations/_public_form_field.html" %}
+                {% endfor %}
+                <div>
+                    <div class="cf-turnstile min-h-[65px]" data-sitekey="{{ site_key }}" data-action="public-form" data-theme="auto" data-size="flexible"{% if captcha_error %} aria-describedby="captcha-error"{% endif %}></div>
+                    <noscript><p class="text-sm text-err">The spam check needs JavaScript. Turn it on to send this form.</p></noscript>
+                    {% if captcha_error %}<p id="captcha-error" class="mt-1 text-xs text-err">{{ captcha_error }}</p>{% endif %}
+                </div>
+                <button type="submit" data-sending-label="Sending…"
+                        class="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-accent bg-accent px-3 text-sm font-semibold text-accent-text hover:border-accent-hover hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60">Send request</button>
+            </form>
+        {% else %}
+            <div class="grid justify-items-center gap-2.5 px-6 py-9 text-center" {% if state == "sent" %}role="status"{% endif %}>
+                {% if state == "sent" %}
+                    <span class="grid h-11 w-11 place-items-center rounded-full bg-ok-soft text-xl font-bold text-ok" aria-hidden="true">✓</span>
+                    <h1 id="form-title" class="text-xl font-bold tracking-[-0.02em]">Request sent</h1>
+                    <p class="max-w-[34ch] text-sm text-text-2">{{ form.success }}</p>
+                    <a href="{{ action }}" class="mt-1 rounded-[var(--radius-sm)] px-2 py-1 text-sm font-semibold text-accent underline-offset-2 hover:underline">Send another</a>
+                {% else %}
+                    <span class="grid h-11 w-11 place-items-center rounded-full bg-surface-2 text-xl font-bold text-text-2" aria-hidden="true">–</span>
+                    {% if state == "closed" %}
+                        <h1 id="form-title" class="text-xl font-bold tracking-[-0.02em]">This form is closed</h1>
+                        <p class="max-w-[34ch] text-sm text-text-2">It isn't taking requests right now. Contact the team another way.</p>
+                    {% elif state == "not_ready" %}
+                        <h1 id="form-title" class="text-xl font-bold tracking-[-0.02em]">This form is not taking requests yet</h1>
+                        <p class="max-w-[34ch] text-sm text-text-2">Its spam check is not set up. Contact the team another way.</p>
+                    {% else %}
+                        <h1 id="form-title" class="text-xl font-bold tracking-[-0.02em]">Form not found</h1>
+                        <p class="max-w-[34ch] text-sm text-text-2">Check the link you were given.</p>
+                    {% endif %}
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+    {% if not embed %}
+        <p class="mt-4 flex items-center justify-center gap-1.5 text-xs text-text-3">Form by Symban</p>
+    {% endif %}
+</main>
+{% endblock %}

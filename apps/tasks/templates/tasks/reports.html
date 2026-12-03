@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Reports · Symban{% endblock %}
+{% comment %}K419 (K409 default 6): outside the Settings hub, but the same header, its breadcrumb naming the page.{% endcomment %}
+{% block header_brand %}
+    {{ block.super }}
+    <nav aria-label="Breadcrumb" class="hidden min-w-0 items-center gap-1.5 border-l border-border pl-2.5 text-[13.5px] text-text-2 md:flex">
+        {% include "boards/_crumb.html" with label="Reports" %}
+    </nav>
+{% endblock %}
+
+{% comment %}
+K400.2, the Reports page (K400 prototype as the owner adjusted it; spec in the
+K400 comments 21942 and 21935). The work report of the boards the person
+reports on (a member: their own row by person, K410): four numbers, then
+one table by person (default) or by board,
+or one board's time in each column (K407.2, "By column", ?board=; spec
+in the K407 comment 22816, tasks/_report_columns.html). Period, grouping
+and board are plain links and a GET form, so it needs no script. The
+per-day bars hide below 640px; by board, the table becomes cards there.
+A board opens its own page. Params: page (ReportPage), days_choices
+(7, 30, 90).
+{% endcomment %}
+{% block content %}
+{% with report=page.report days=page.report.period.days view=page.grouping %}
+<div class="page-fade mx-auto max-w-[1100px] space-y-5">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="space-y-1">
+            <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Reports</h1>
+            <p class="text-[13.5px] text-text-2">{{ report.boards|length }} board{{ report.boards|pluralize }} · {% if report.scope == "workspace" %}as Owner you see every board{% elif report.scope == "teams" %}the boards you open, everyone's numbers on your teams' boards{% else %}the boards you open, your own numbers by person{% endif %}</p>
+        </div>
+        <nav aria-label="Period" class="inline-flex rounded-[var(--radius-sm)] border border-border bg-surface p-0.5">
+            {% for choice in days_choices %}
+                <a href="?days={{ choice }}&amp;view={{ view }}{% if page.columns %}&amp;board={{ page.columns.board.id }}{% endif %}"{% if choice == days %} aria-current="page"{% endif %} class="rounded-[5px] px-3 py-1.5 text-[13px] font-medium text-text-2 hover:text-text aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-text">{{ choice }} days</a>
+            {% endfor %}
+        </nav>
+    </div>
+
+    <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="rounded-[var(--radius)] border border-border bg-surface p-4 shadow-[var(--shadow)]">
+            <dt class="text-[12.5px] font-medium text-text-2">Delivered</dt>
+            <dd class="mt-1 text-2xl font-semibold tabular-nums text-text" data-total="delivered">{{ report.totals.delivered }}</dd>
+            <dd class="mt-0.5 text-[12px] text-text-3">last {{ days }} days · {{ report.totals.created }} created</dd>
+        </div>
+        <div class="rounded-[var(--radius)] border border-border bg-surface p-4 shadow-[var(--shadow)]">
+            <dt class="text-[12.5px] font-medium text-text-2">Worked</dt>
+            <dd class="mt-1 text-2xl font-semibold tabular-nums text-text" data-total="worked">{{ report.totals.worked }}</dd>
+            <dd class="mt-0.5 text-[12px] text-text-3">moved between columns · last {{ days }} days</dd>
+        </div>
+        <div class="rounded-[var(--radius)] border border-border bg-surface p-4 shadow-[var(--shadow)]">
+            <dt class="text-[12.5px] font-medium text-text-2">In progress now</dt>
+            <dd class="mt-1 text-2xl font-semibold tabular-nums text-text" data-total="in_progress">{{ report.totals.in_progress_now }}</dd>
+            <dd class="mt-0.5 text-[12px] text-text-3">{{ report.totals.in_progress_quiet }} with no move in {{ days }} days</dd>
+        </div>
+        <div class="rounded-[var(--radius)] border border-border bg-surface p-4 shadow-[var(--shadow)]">
+            <dt class="text-[12.5px] font-medium text-text-2">Waiting on a person</dt>
+            <dd class="mt-1 text-2xl font-semibold tabular-nums text-text" data-total="waiting">{{ report.totals.waiting_now }}</dd>
+            <dd class="mt-0.5 text-[12px] text-text-3">open approval requests</dd>
+        </div>
+    </dl>
+
+    <section aria-labelledby="report-table" class="rounded-[var(--radius)] border border-border bg-surface shadow-[var(--shadow)]">
+        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <h2 id="report-table" class="sr-only">{% if view == "boards" %}By board{% elif view == "columns" %}By column{% else %}By person{% endif %}</h2>
+            <nav aria-label="Group by" class="inline-flex rounded-[var(--radius-sm)] border border-border bg-surface-2 p-0.5">
+                <a href="?days={{ days }}&amp;view=people"{% if view == "people" %} aria-current="page"{% endif %} class="rounded-[5px] px-3 py-1.5 text-[13px] font-medium text-text-2 hover:text-text aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-text">By person</a>
+                <a href="?days={{ days }}&amp;view=boards"{% if view == "boards" %} aria-current="page"{% endif %} class="rounded-[5px] px-3 py-1.5 text-[13px] font-medium text-text-2 hover:text-text aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-text">By board</a>
+                <a href="?days={{ days }}&amp;view=columns"{% if view == "columns" %} aria-current="page"{% endif %} class="rounded-[5px] px-3 py-1.5 text-[13px] font-medium text-text-2 hover:text-text aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-text">By column</a>
+            </nav>
+            <p class="text-[12.5px] text-text-3">{% if view == "boards" %}Click a board to open it{% elif view == "columns" %}How long cards stay in each column, wall-clock time{% else %}A card counts for a person when they, or an agent on their connection, took part{% endif %}</p>
+        </header>
+
+        {% if view == "columns" %}
+            {% include "tasks/_report_columns.html" with columns=page.columns boards=report.boards days=days %}
+        {% elif view == "boards" %}
+            {% if page.boards %}
+                <table class="hidden w-full text-left text-[13.5px] sm:table">
+                    <thead class="text-[11.5px] font-semibold uppercase tracking-[.04em] text-text-3">
+                        <tr class="border-b border-border">
+                            <th scope="col" class="px-4 py-2">Board</th>
+                            <th scope="col" class="px-2 py-2 text-right">Delivered</th>
+                            <th scope="col" class="px-2 py-2">Per day</th>
+                            <th scope="col" class="px-2 py-2 text-right">Worked</th>
+                            <th scope="col" class="px-2 py-2">Per day</th>
+                            <th scope="col" class="px-2 py-2 text-right">In progress</th>
+                            <th scope="col" class="px-4 py-2 text-right">Waiting</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in page.boards %}
+                            <tr class="border-b border-border last:border-0" data-board="{{ row.board.id }}">
+                                <th scope="row" class="px-4 py-2.5 font-medium"><a href="{{ row.url }}" class="inline-flex items-center gap-1.5 text-text hover:underline">{% if row.board.private %}{% include "tasks/_lock.html" %}{% endif %}<span>{{ row.board.name }}</span></a></th>
+                                <td class="px-2 py-2.5 text-right font-semibold tabular-nums">{{ row.board.delivered }}</td>
+                                <td class="px-2 py-2.5">{% include "tasks/_spark.html" with spark=row.delivered %}</td>
+                                <td class="px-2 py-2.5 text-right tabular-nums">{{ row.board.worked }}</td>
+                                <td class="px-2 py-2.5">{% include "tasks/_spark.html" with spark=row.worked %}</td>
+                                <td class="px-2 py-2.5 text-right tabular-nums">{{ row.board.in_progress_now }}{% if row.board.in_progress_quiet %} <span class="text-[12px] text-text-3">({{ row.board.in_progress_quiet }} quiet)</span>{% endif %}</td>
+                                <td class="px-4 py-2.5 text-right tabular-nums">{{ row.board.waiting_now }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <ul class="divide-y divide-border sm:hidden" aria-label="Boards">
+                    {% for row in page.boards %}
+                        <li class="space-y-1 px-4 py-3">
+                            <a href="{{ row.url }}" class="inline-flex items-center gap-1.5 text-[14px] font-medium text-text hover:underline">{% if row.board.private %}{% include "tasks/_lock.html" %}{% endif %}<span>{{ row.board.name }}</span></a>
+                            <p class="flex flex-wrap gap-x-3 text-[12.5px] text-text-2"><span><b class="text-text">{{ row.board.delivered }}</b> delivered</span><span><b class="text-text">{{ row.board.worked }}</b> worked</span><span><b class="text-text">{{ row.board.in_progress_now }}</b> in progress{% if row.board.in_progress_quiet %} ({{ row.board.in_progress_quiet }} quiet){% endif %}</span><span><b class="text-text">{{ row.board.waiting_now }}</b> waiting</span></p>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="px-4 py-6 text-center text-[13px] text-text-2">No boards yet.</p>
+            {% endif %}
+        {% else %}
+            {% if page.people %}
+                <table class="w-full text-left text-[13.5px]">
+                    <thead class="text-[11.5px] font-semibold uppercase tracking-[.04em] text-text-3">
+                        <tr class="border-b border-border">
+                            <th scope="col" class="px-4 py-2">Person / board</th>
+                            <th scope="col" class="px-2 py-2 text-right">Delivered</th>
+                            <th scope="col" class="hidden px-2 py-2 sm:table-cell">Per day</th>
+                            <th scope="col" class="px-2 py-2 text-right sm:pr-2">Worked</th>
+                            <th scope="col" class="hidden px-4 py-2 sm:table-cell">Per day</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in page.people %}
+                            <tr class="border-t border-border" data-person="{{ row.person.kind }}:{{ row.person.id|default_if_none:'' }}">
+                                <th scope="row" class="px-4 pb-1 pt-2.5 font-semibold text-text">{{ row.person.name }}{% if row.person.kind == "none" %} <span class="text-[12px] font-normal text-text-3">(agent tokens, integrations)</span>{% endif %}</th>
+                                <td class="px-2 pb-1 pt-2.5 text-right font-semibold tabular-nums">{{ row.person.delivered }}</td>
+                                <td class="hidden px-2 pb-1 pt-2.5 sm:table-cell">{% include "tasks/_spark.html" with spark=row.delivered %}</td>
+                                <td class="px-2 pb-1 pt-2.5 text-right tabular-nums">{{ row.person.worked }}</td>
+                                <td class="hidden px-4 pb-1 pt-2.5 sm:table-cell">{% include "tasks/_spark.html" with spark=row.worked %}</td>
+                            </tr>
+                            {% for line in row.boards %}
+                                <tr class="text-text-2">
+                                    <th scope="row" class="py-1 pl-8 pr-4 font-medium"><a href="{{ line.url }}" class="inline-flex items-center gap-1.5 hover:underline">{% if line.private %}{% include "tasks/_lock.html" %}{% endif %}<span>{{ line.board.name }}</span></a></th>
+                                    <td class="px-2 py-1 text-right tabular-nums">{{ line.board.delivered }}</td>
+                                    <td class="hidden sm:table-cell"></td>
+                                    <td class="px-2 py-1 text-right tabular-nums">{{ line.board.worked }}</td>
+                                    <td class="hidden sm:table-cell"></td>
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="px-4 py-6 text-center text-[13px] text-text-2">{% if report.scope == "member" %}You did not deliver or move a card in the last {{ days }} days.{% else %}Nobody delivered or moved a card in the last {{ days }} days.{% endif %}</p>
+            {% endif %}
+        {% endif %}
+    </section>
+</div>
+{% endwith %}
+{% endblock %}

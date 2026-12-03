@@ -1,0 +1,1 @@
+{% autoescape off %}Your Symban board has been quiet{% endautoescape %}

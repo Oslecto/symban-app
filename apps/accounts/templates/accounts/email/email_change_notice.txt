@@ -1,0 +1,9 @@
+{% autoescape off %}Your Symban sign-in email was changed
+
+Your sign-in email was changed to {{ new_email }}.
+
+If you did not do this, reset your password.
+
+--
+Symban
+{% endautoescape %}

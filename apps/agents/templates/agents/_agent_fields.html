@@ -1,0 +1,32 @@
+{% comment %}
+Name and Color of an agent (K121.4), shared by a board's "New agent" and the
+agent's Profile (K409.2). The rules are the use case's (create_agent, update_agent): an
+error comes back on the name field (422) with what was typed. The colors are
+swatches, each with its name for screen readers; the ring, not the color,
+marks the choice, and app.css draws the focus ring (.agent-swatch). With an error the
+name field takes the focus.
+Params: prefix (ids: "<prefix>-name", "<prefix>-color-<value>",
+"<prefix>-error"), name, chosen (a palette key), error, palette.
+{% endcomment %}<div>
+    <label for="{{ prefix }}-name" class="mb-1 block text-xs font-semibold text-text-2">Name</label>
+    <input id="{{ prefix }}-name" name="name" value="{{ name }}" maxlength="40" autocomplete="off" placeholder="e.g. SDR Agent"{% if error %} autofocus{% endif %}
+           aria-describedby="{% if error %}{{ prefix }}-error{% else %}{{ prefix }}-hint{% endif %}"{% if error %} aria-invalid="true"{% endif %}
+           class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-[7px] text-[13px] text-text aria-[invalid=true]:border-err">
+    {% if error %}
+        <p id="{{ prefix }}-error" class="mt-1 text-xs font-medium text-err" role="alert">{{ error }}</p>
+    {% else %}
+        <p id="{{ prefix }}-hint" class="mt-1 text-xs text-text-2">Unique on its board.</p>
+    {% endif %}
+</div>
+<fieldset>
+    <legend class="mb-1.5 text-xs font-semibold text-text-2">Color</legend>
+    <div class="flex flex-wrap gap-2">
+        {% for value, label in palette %}
+            <label class="agent-swatch relative cursor-pointer" title="{{ label }}">
+                <input type="radio" id="{{ prefix }}-color-{{ value }}" name="color" value="{{ value }}" class="peer sr-only"{% if value == chosen %} checked{% endif %}>
+                <span class="block h-7 w-7 rounded-[7px] ring-offset-2 peer-checked:ring-2 peer-checked:ring-text" style="background-color: var(--agent-{{ value }})" aria-hidden="true"></span>
+                <span class="sr-only">{{ label }}</span>
+            </label>
+        {% endfor %}
+    </div>
+</fieldset>

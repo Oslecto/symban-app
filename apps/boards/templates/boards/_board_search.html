@@ -1,0 +1,13 @@
+{% comment %}
+The board's search box (K443), beside Filter: narrows the cards by title or
+key on the server (?q=), so the live poll and a shared link keep it. It
+GETs the board as the Filter menu does; boards/board_search.js sends the
+view in force (#board-content's data-view-query) with the new text, "/"
+focuses it and Esc clears it. Without JS the form sends its hidden inputs,
+the view as the page was drawn. Not a filter for the badge or Clear
+filters: the text in the box is its own state.
+{% endcomment %}<form id="board-search" role="search" method="get" action="{{ filter_path }}" class="w-28 min-w-16 sm:w-44" data-board-search hx-get="{{ filter_path }}" hx-trigger="input delay:250ms, submit" hx-push-url="true" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" hx-select-oob="#board-filter:outerHTML,#label-filter-bar:outerHTML">
+    {% for name, value in search_keep %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <input type="search" name="q" value="{{ board_view.q }}" maxlength="200" placeholder="Search…" aria-label="Search cards by title or number" aria-keyshortcuts="/" autocomplete="off" enterkeyhint="search"
+           class="min-h-8 w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 text-[12.5px] text-text placeholder:text-text-3">
+</form>

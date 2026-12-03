@@ -1,0 +1,14 @@
+{% autoescape off %}{{ inviter }} invited you to join {{ workspace }} on Symban.
+
+Symban is where your team and its AI agents share tasks.
+Open this link to accept the invite:
+
+{{ link }}
+
+The link works once and expires on {{ expires_on|date:"M j, Y" }}.
+
+Didn't expect this? Ignore this email: nothing happens unless you open the link.
+
+--
+Symban
+{% endautoescape %}

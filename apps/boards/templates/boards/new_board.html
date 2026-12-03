@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}New board · Symban{% endblock %}
+{% comment %}The "New board" form on its own page: the empty home's entry point, and the switcher's without JS.{% endcomment %}
+{% load static %}
+{% block extra_head %}<script src="{% static 'boards/new_board.js' %}" defer></script>{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-2xl space-y-4">
+    <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">New board</h1>
+    {% include "boards/_new_board_form.html" %}
+</section>
+{% endblock %}

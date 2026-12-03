@@ -1,0 +1,62 @@
+{% comment %}
+A task card (v6 .card), drawn from a TaskCard (apps/tasks/domain/cards.py,
+which decides what shows). Rendered by the board and by the htmx response
+that creates a task. Person avatars are neutral gray circles; agents are
+rounded squares in their color. Agent colors are palette keys, painted only
+through var(--agent-<key>) (core/static/css/tokens.css, AA behind white).
+A task with an open approval request gets the amber 'waiting' card (v6
+.card.waiting) and its wait box. The whole card opens the task modal (htmx
+into #task-modal-slot; without JS the link leads to the task's deep link):
+the title link stretches over it (.card-link in core/static/css/app.css,
+K63), and [data-card] keeps inner controls above that layer. `error` is set when answering from the card
+failed (e.g. the request was superseded meanwhile).
+A subtask shows the chip "↳ K54 · title" that opens its parent; a parent
+shows its subtasks (tasks/_card_subtasks.html, K54). A stalled card (K70)
+shows "No activity for N min" under the avatars, never with the wait box;
+one waiting over 2 h for an agent's reply (K346) shows "No agent reply for
+2 h 40 min" in the same badge.
+A card with attachments (K85.3) shows a paperclip with their count.
+While an agent works on a card that is not stalled, the card says "working"
+in green next to the names, as it says "Error" (K124).
+A blocked card (K212.3) shows a grey chip "Blocked by K230" (with 2+:
+"· 1/2 done"); once every dependency is in the last column, or the card
+itself is there, it shows none, as a card without dependencies (K288).
+Screen readers hear "Blocked by K230" in the title link instead.
+Up to 3 card field chips (K257.4, tasks/_field_chips.html) sit under the
+title; the title link says them to screen readers ("Fields: ...").
+Each avatar is tasks/_avatar.html (K219.4: the image, else the initials) and
+carries its .who-tip line in data-tip; "+N" carries the hidden ones, one per
+line (tasks/who_tip.js). K240.2: an agent with a signal also carries whose
+connection runs it in data-tip-via ("+N": one line per data-tip line).
+K359.3: [data-draft-chip] "Draft" shows when this browser keeps an unsent
+draft of the person on the card (js/drafts.js): neutral, amber is only for
+a human's pending action.
+K413: a request asked of someone else is not amber for this person.
+{% endcomment %}{% load approvals %}
+<article class="relative isolate rounded-[var(--radius)] border px-3 py-2.5 {% if task.waiting and not task.waiting|asks_someone_else:user.id %}border-wait-border bg-[linear-gradient(var(--wait-soft),var(--surface)_70%)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--wait-border)_25%,transparent)]{% else %}border-border bg-surface shadow-[var(--shadow)] hover:border-border-strong{% endif %}" data-task="{{ task.id }}" data-move-url="{% url 'tasks:move' task.id %}" id="board-card-{{ task.id }}"{% if oob %} hx-swap-oob="true"{% endif %}{% if task.last_activity_at %} data-activity="{{ task.last_activity_at|date:'U' }}{{ task.last_activity_at|date:'u' }}"{% endif %} data-card>
+    {% if task.parent_id %}<a href="{% url 'tasks:detail' task.parent_id %}" hx-get="{% url 'tasks:detail' task.parent_id %}" hx-target="#task-modal-slot" aria-label="Subtask of {{ task.parent_chip }}" data-live-key="parent-chip-{{ task.id }}" class="mb-1.5 inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-surface-2 py-px pl-[5px] pr-[7px] text-[11.5px] font-medium text-text-2 hover:border-border-strong hover:text-text">{% include "tasks/_subtask_icon.html" with icon="sub" %}<span class="truncate">{{ task.parent_chip }}</span></a>{% endif %}
+    {% if task.tags %}<p class="label-row" aria-hidden="true">{% for tag in task.tags %}{% include "tasks/_label_pill.html" with name=tag.name color=tag.color %}{% endfor %}</p>{% endif %}
+    <h3 class="m-0 text-[13.5px] font-semibold [overflow-wrap:anywhere]"><span class="mr-0.5 font-mono text-[11.5px] font-semibold text-text-3">{{ task.key }}</span> <a href="{% url 'tasks:detail' task.id %}" hx-get="{% url 'tasks:detail' task.id %}" hx-target="#task-modal-slot" data-task-link="{{ task.id }}" class="card-link rounded-sm hover:underline">{{ task.display_title }}{% if task.tag_names %}<span class="sr-only">. Labels: {{ task.tag_names }}</span>{% endif %}{% if task.chips %}<span class="sr-only">. Fields: {% for chip in task.chips %}{{ chip.spoken }}{% if not forloop.last %}; {% endif %}{% endfor %}</span>{% endif %}{% if task.dependency_notice %}<span class="sr-only">. Blocked by {{ task.dependency_notice.names }}</span>{% endif %}</a></h3>
+    {% if task.chips %}{% include "tasks/_field_chips.html" %}{% endif %}
+    {% with notice=task.dependency_notice %}{% if notice %}<p class="mt-1.5" aria-hidden="true"><span class="inline-flex max-w-full items-center gap-1 rounded-full border py-px pl-1.5 pr-2 text-[11.5px] font-semibold border-border bg-surface-2 text-text-2" data-dependency-chip="blocked">{% include "tasks/_dependency_icon.html" %}<span>{{ notice.chip }}</span></span></p>{% endif %}{% endwith %}
+    {% if task.assignees %}
+        <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-text-2">
+            {% comment %}Earlier avatars stack above later ones (z-index counts down), so an agent's dot never hides under its neighbour; the order never changes with status.{% endcomment %}
+            <span class="isolate flex" data-assignee-row aria-hidden="true">
+                {% for assignee in task.avatars %}
+                    {% include "tasks/_avatar.html" with agent=assignee.is_agent initials=assignee.initials color=assignee.color image_id=assignee.image_id signal=assignee.signal size="h-5 w-5 text-[9.5px]" extra="-ml-[5px] box-content border-2 border-surface first:ml-0" key=assignee.key tip=assignee.tip via=assignee.via_line z=forloop.revcounter|add:1 %}
+                {% endfor %}
+                {% if task.hidden_count %}<span class="relative -ml-[5px] box-content grid h-5 w-5 place-items-center rounded-full border-2 border-surface bg-surface-2 text-[10px] font-bold text-text-2" data-assignee-overflow="{% for hidden in task.assignees|slice:'3:' %}{{ hidden.actor.kind }}:{{ hidden.actor.id }}{% if not forloop.last %},{% endif %}{% endfor %}" data-signal="{{ task.hidden_signal|default:'' }}" data-tip="{{ task.hidden_tip }}"{% if task.hidden_tip_via %} data-tip-via="{{ task.hidden_tip_via }}"{% endif %} style="z-index: 1">+{{ task.hidden_count }}{% include "tasks/_agent_signal.html" with signal=task.hidden_signal %}</span>{% endif %}
+            </span>
+            <span><span class="sr-only">Assignees: {{ task.assignee_names }}</span><span aria-hidden="true">{{ task.assignee_label }}</span></span>
+            {% if task.has_error %}<span class="font-semibold text-err" aria-hidden="true">Error</span>{% endif %}
+            {% if task.working %}<span class="font-semibold text-ok" aria-hidden="true">working</span>{% endif %}
+        </div>
+        {% if task.badge_label %}<p class="mt-1.5 inline-block max-w-full rounded-full border border-wait-border bg-wait-soft px-2 py-px text-[11.5px] font-semibold text-wait" data-stalled>{{ task.badge_label }}</p>{% endif %}
+    {% endif %}
+    {% if task.attachment_count %}<p class="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-medium text-text-2" data-attachment-count><svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5 5a4.2 4.2 0 0 0 6 6l4.2-4.2"/></svg>{{ task.attachment_count }}<span class="sr-only"> attachment{{ task.attachment_count|pluralize }}</span></p>{% endif %}
+    <p class="mt-1.5" data-draft-chip hidden><span class="inline-flex items-center gap-1 rounded-full border border-border px-[7px] py-px text-[11px] font-medium text-text-2"><svg aria-hidden="true" viewBox="0 0 10 10" width="10" height="10"><path d="M1 9l.5-2.5L7 1l2 2-5.5 5.5z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>Draft</span></p>
+    {% if error %}<p role="alert" class="mt-2 text-xs font-medium text-err">{{ error }}</p>{% endif %}
+    {% if task.waiting %}{% include "tasks/_wait_box.html" with waiting=task.waiting compact=True %}{% endif %}
+    {% if task.progress %}{% include "tasks/_card_subtasks.html" %}{% endif %}
+</article>

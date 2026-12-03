@@ -1,0 +1,31 @@
+{% comment %}
+The Senders tab of an email integration (K136.3, K140 prototype screen 4,
+no daily limit: approval #55): only the listed senders (full addresses or
+whole domains, one per line; none listed takes nobody's email) or anyone who
+has the address. Saved through update_integration, the MCP tool's use case;
+the domain checks each sender. Params: integration, who, senders_text,
+senders_error, email_settings.
+{% endcomment %}<form method="post" action="{% url 'integrations:email_senders' integration.id %}" novalidate>
+    {% csrf_token %}
+    {% if senders_error %}<div class="integration-section pb-0"><p id="senders-error" role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">{{ senders_error }}</p></div>{% endif %}
+    {% if who == "any" %}
+        <div class="integration-section pb-0"><div id="senders-anyone" class="integration-once"><p class="text-[13px] text-text"><strong class="font-semibold">Anyone who has the address can send.</strong> Each email that passes DKIM or DMARC becomes a task, whoever sent it. Keep the address private, and change it if it leaks.</p></div></div>
+    {% elif not senders_text.strip %}
+        <div class="integration-section pb-0"><div id="senders-nobody" class="integration-once"><p class="text-[13px] text-text"><strong class="font-semibold">Nobody can send yet.</strong> With no sender listed, every email is turned away. Add an address or a domain below, or choose Anyone.</p></div></div>
+    {% endif %}
+    <fieldset class="integration-section">
+        <legend class="float-left mb-1 w-full text-sm font-semibold text-text">Who can send</legend>
+        <label class="cw-choice"><input type="radio" name="who" value="list"{% if who != "any" %} checked{% endif %}><span><span class="block font-semibold text-text">Only these senders</span><span class="block text-xs text-text-2">A full address (ana@example.com) or a whole domain (@example.com, not its subdomains), one per line.</span></span></label>
+        <div>
+            <label for="senders-list" class="sr-only">Allowed senders</label>
+            <textarea id="senders-list" name="allowed_senders" rows="5" spellcheck="false" autocapitalize="off" aria-describedby="senders-list-hint{% if senders_error %} senders-error{% endif %}"
+                      class="w-full rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-[7px] font-mono text-[13px] text-text">{{ senders_text }}</textarea>
+            <p id="senders-list-hint" class="mt-1 text-xs text-text-2">Up to 50. Email from anyone else is turned away and listed in Deliveries, with "Allow sender".</p>
+        </div>
+        <label class="cw-choice"><input type="radio" name="who" value="any"{% if who == "any" %} checked{% endif %}><span><span class="block font-semibold text-text">Anyone who has the address</span><span class="block text-xs text-text-2">The list above is kept for later.</span></span></label>
+        <p class="text-xs text-text-2">Either way, an email that fails both DKIM and DMARC is turned away: a From line alone can be forged.</p>
+    </fieldset>
+    <div class="integration-section items-end">
+        <button type="submit" class="ai-btn ai-btn-primary">Save senders</button>
+    </div>
+</form>

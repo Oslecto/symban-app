@@ -1,0 +1,75 @@
+{% if person %}
+    {% comment %}
+    Avatar menu: a <details> disclosure, so click, Enter and Space work
+    without JS; static/js/menu.js adds Esc (focus back on the avatar)
+    and click-outside. Avatar color comes from Person (AA with white).
+    {% endcomment %}
+    <details id="account-menu" class="relative" data-menu{% if oob %} hx-swap-oob="true"{% endif %}>
+        <summary aria-label="Account menu for {{ person.display_name }}" class="relative flex cursor-pointer list-none items-center rounded-full p-1 [&::-webkit-details-marker]:hidden">
+            {% comment %}K219.3: the summary is labelled with the name, so the photo is decorative.{% endcomment %}{% include "tasks/_avatar.html" with agent=False initials=person.initials color=person.color image_id=person_photo.image_id signal=None size="h-7 w-7 text-xs" %}{% if board_bar %}{% include "tasks/_mentions_new.html" with where="avatar" oob=False %}{% endif %}
+        </summary>
+        <div class="absolute right-0 top-full z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-[var(--radius)] border border-border bg-surface py-1 shadow-[var(--shadow-lg)]">
+            <div class="border-b border-border px-3 py-2">
+                <p class="truncate text-sm font-semibold text-text">{{ person.display_name }}</p>
+                {% if user.email %}<p class="truncate text-xs text-text-3">{{ user.email }}</p>{% endif %}
+                {% if board_bar %}<p class="mt-0.5 text-[11px] font-semibold tracking-[.04em] text-text-3 sm:hidden">Symban beta</p>{% endif %}
+            </div>
+            {% comment %}
+            K408.2: below 640px the board's top bar has no @ button; this item
+            opens its panel (#mentions, core/static/js/menu.js data-open-menu)
+            and the avatar carries the new count. The item goes first, before
+            the K403.2 groups, so they keep their order.
+            {% endcomment %}
+            {% if board_bar %}<button type="button" data-open-menu="#mentions" class="flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left text-sm font-semibold text-text hover:bg-surface-2 sm:hidden"><span aria-hidden="true">@</span> Mentions {% include "tasks/_mentions_new.html" with where="menu" oob=False %}</button>{% endif %}
+            {% comment %}
+            K403.2 (request 469, default 2): three groups. The workspace (Boards,
+            Members, Teams and Reports for who reads it), then AI (Connect AI; since
+            K409.3 agents and the playbook, since K418 integrations, are in each board's
+            settings, from Boards), then the account. Each item is marked while on it.
+            {% endcomment %}
+            <a href="{% url 'boards:manage' %}"{% if request.resolver_match.view_name == "boards:manage" %} aria-current="page"{% endif %} class="block px-3 py-2 text-sm text-text hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold">Boards</a>
+            <a href="{% url 'workspaces:members' %}"{% if request.resolver_match.view_name == "workspaces:members" %} aria-current="page"{% endif %} class="block px-3 py-2 text-sm text-text hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold">Members</a>
+            <a href="{% url 'workspaces:teams' %}"{% if request.resolver_match.view_name == "workspaces:teams" or request.resolver_match.view_name == "workspaces:team" %} aria-current="page"{% endif %} class="block px-3 py-2 text-sm text-text hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold">Teams</a>
+            {% comment %}K400.2: only for who reads it (an Owner; K400.3 team leaders).{% endcomment %}
+            {% if can_read_reports %}<a href="{% url 'tasks:reports' %}"{% if request.resolver_match.view_name == "tasks:reports" %} aria-current="page"{% endif %} class="block px-3 py-2 text-sm text-text hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold">Reports</a>{% endif %}
+            <hr class="my-1 border-border">
+            {% comment %}K121.1, K409.3: Connect AI, marked while on it.{% endcomment %}
+            <a href="{% url 'agents:connect' %}"{% if request.resolver_match.view_name == "agents:connect" %} aria-current="page"{% endif %} class="block px-3 py-2 text-sm text-text hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold">Connect AI</a>
+            <hr class="my-1 border-border">
+            {% comment %}Marked while renaming too, because that POST swaps this menu.{% endcomment %}
+            <a href="{% url 'accounts:account' %}"{% if request.resolver_match.view_name == "accounts:account" or request.resolver_match.view_name == "accounts:rename" %} aria-current="page"{% endif %} class="block px-3 py-2 text-sm text-text hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold">Account settings</a>
+            {% comment %}
+            Theme (K50): kept in this browser only (static/js/theme.js), so it
+            has no use case and no MCP tool (ADR-001, "Not capabilities").
+            Native radios: arrow keys move between the three, the label is the
+            target. System is checked until theme.js reads the saved choice.
+            The checked and focused looks are in app.css ("Theme picker"):
+            the Tailwind CDN reads shadow-[var(...)] as a shadow colour.
+            {% endcomment %}
+            <div class="border-t border-border px-3 py-2">
+                <fieldset data-theme-picker>
+                    <legend class="mb-1.5 text-xs font-medium text-text-3">Theme</legend>
+                    <div class="grid grid-cols-3 gap-1 rounded-[var(--radius-sm)] bg-surface-2 p-1">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="theme" value="system" class="sr-only" checked>
+                        <span class="block rounded-[5px] px-2 py-1 text-center text-xs font-medium text-text-2">System</span>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="theme" value="light" class="sr-only">
+                        <span class="block rounded-[5px] px-2 py-1 text-center text-xs font-medium text-text-2">Light</span>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="theme" value="dark" class="sr-only">
+                        <span class="block rounded-[5px] px-2 py-1 text-center text-xs font-medium text-text-2">Dark</span>
+                    </label>
+                    </div>
+                </fieldset>
+            </div>
+            {% comment %}POST, not a link: LogoutView refuses GET so a stray <img> cannot sign anyone out.{% endcomment %}
+            <form method="post" action="{% url 'core:logout' %}" data-sign-out class="border-t border-border">
+                {% csrf_token %}
+                <button type="submit" class="block w-full px-3 py-2 text-left text-sm font-medium text-err">Sign out</button>
+            </form>
+        </div>
+    </details>
+{% endif %}

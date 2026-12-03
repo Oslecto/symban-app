@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load site_urls %}
+{% load static %}
+{% block title %}Keep {{ board.name }} running · Symban{% endblock %}
+{% block extra_head %}<script src="{% static 'agents/copy.js' %}" defer></script>{% endblock %}
+{% comment %}
+K148.3: the board menu's "Keep it running". The request comes from the same
+domain function the MCP guide's last step names (boards/domain/onboarding.py),
+with the board's and its agents' real ids; the AI then offers to set up the
+Coordinator's regular check and says what that needs. Read-only: no webhook here.
+K196: on the board it opens in a modal (_keep_running_dialog.html); this page
+stays for direct links, a new tab and no JS.
+{% endcomment %}
+{% block content %}
+<section class="mx-auto max-w-lg space-y-4">
+    <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">Keep it running</h1>
+    {% include "boards/_keep_running_content.html" %}
+    <div class="flex justify-end">
+        <a href="{% board_url board.pk board.name %}" class="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong">Back to board</a>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% comment %}
+The modal rail's Parent block (K54.4): a subtask links to its parent and
+can leave it ("Remove from parent"); a task with neither parent nor
+subtasks picks one among the board's tasks that can be a parent; a parent
+shows nothing (one level deep). Both forms go through set_task_parent, as
+the MCP tool. The htmx answer is this block again (422 with `error`) plus,
+out of band, the breadcrumb, the status and the timeline.
+{% endcomment %}<section id="task-parent" class="space-y-1.5 empty:hidden" aria-label="Parent">{% if task.parent %}
+    <h3 class="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">Parent</h3>
+    <a href="{% url 'tasks:detail' task.parent.id %}" hx-get="{% url 'tasks:detail' task.parent.id %}" hx-target="#task-modal-slot" class="block rounded-sm text-[13px] font-medium text-text [overflow-wrap:anywhere] hover:underline">{{ task.parent.title }}</a>
+    <form method="post" action="{% url 'tasks:parent' task.id %}" hx-post="{% url 'tasks:parent' task.id %}" hx-target="#task-parent" hx-swap="outerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="parent_id" value="">
+        <button type="submit" id="task-parent-remove" class="rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text hover:border-border-strong">Remove from parent</button>
+    </form>
+{% elif parent_options and not task.subtasks %}
+    <form method="post" action="{% url 'tasks:parent' task.id %}" hx-post="{% url 'tasks:parent' task.id %}" hx-target="#task-parent" hx-swap="outerHTML" class="space-y-1">
+        {% csrf_token %}
+        <label for="task-parent-id" class="block text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">Parent</label>
+        <div class="flex gap-1.5">
+            <select id="task-parent-id" name="parent_id"{% if error %} aria-invalid="true" aria-describedby="task-parent-error"{% endif %} class="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2 py-1.5 text-[12.5px] text-text">
+                <option value="">None</option>
+                {% for option in parent_options %}<option value="{{ option.id }}">{{ option.title }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 text-xs font-medium text-text hover:border-border-strong">Set</button>
+        </div>
+    </form>
+{% endif %}{% if error %}<p id="task-parent-error" class="text-xs font-medium text-err" role="alert">{{ error }}</p>{% endif %}</section>
+{% if status_text or error %}{% include "tasks/_breadcrumb.html" with oob=True %}{% endif %}
+{% if status_text %}<span id="task-modal-status" hx-swap-oob="innerHTML">{{ status_text }}</span>{% endif %}
+{% if timeline_oob is not None %}{% include "tasks/_timeline.html" with timeline=timeline_oob oob=True %}{% endif %}

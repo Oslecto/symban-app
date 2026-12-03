@@ -1,0 +1,4 @@
+{% include "accounts/_notifications.html" %}
+<div id="toasts" hx-swap-oob="innerHTML">
+    <p class="toast" role="status" aria-live="polite" data-toast><span class="toast-mark" aria-hidden="true">✓</span> {% if notifications.browser %}Notifications on{% if not notifications.sound %}, without sound{% endif %}{% elif notifications.sound %}Sound on, without browser notifications{% else %}Notifications off{% endif %}</p>
+</div>

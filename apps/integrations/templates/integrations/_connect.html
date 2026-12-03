@@ -1,0 +1,92 @@
+{% comment %}
+The Connect tab (K134.5): the delivery address, the secret and the steps in
+the provider. The secret is set only here (ADR-001, "Integration secrets"):
+Sentry's own Client Secret is pasted; the others are generated and shown
+once, in the POST's own response (never_cache), then never again. Rotate
+and Replace ask first (_rotate_dialog.html).
+Params: integration, preset, hook_url, signing, has_secret, is_token,
+pastes_secret, takes_token, fresh_secret, secret_error.
+{% endcomment %}<div class="integration-section">
+    <h2 class="text-sm font-semibold text-text">1. Address</h2>
+    <div class="cw-copy-row">
+        <label for="integration-url" class="sr-only">Delivery URL</label>
+        <input id="integration-url" class="ai-input" value="{{ hook_url }}" readonly>
+        <button type="button" class="ai-btn" data-copy="integration-url">Copy</button>
+        <span id="integration-url-copy-status" class="sr-only" role="status"></span>
+    </div>
+    <p class="text-xs text-text-2">Deliveries are POSTed here as JSON.</p>
+</div>
+
+<div class="integration-section">
+    <h2 class="text-sm font-semibold text-text">2. Secret</h2>
+    {% if fresh_secret %}
+        <div class="integration-once">
+            <p class="text-[13px] text-text"><strong class="font-semibold">Copy this secret now.</strong> You won't see it again; if you lose it, rotate it.</p>
+            <div class="cw-copy-row">
+                <label for="integration-secret" class="sr-only">{% if is_token %}Bearer token{% else %}Signing secret{% endif %}</label>
+                <input id="integration-secret" class="ai-input" value="{{ fresh_secret }}" readonly autocomplete="off" spellcheck="false" autofocus>
+                <button type="button" class="ai-btn" data-copy="integration-secret">Copy</button>
+                <span id="integration-secret-copy-status" class="sr-only" role="status"></span>
+            </div>
+            <p class="text-xs text-text-2">{% if is_token %}Send it as <code class="font-mono">Authorization: Bearer &lt;token&gt;</code>.{% else %}Paste it in {{ preset.name }} as the webhook secret.{% endif %}</p>
+        </div>
+    {% elif has_secret %}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-[13px] text-text-2"><span class="font-medium text-text">{% if is_token %}Bearer token{% else %}Signing secret{% endif %}</span> <span class="font-mono" aria-hidden="true">••••••••</span> · set {{ integration.secret_set_at|date:"j M Y, H:i" }}</p>
+            <a href="{% url 'integrations:detail' integration.board_id integration.id %}?tab=connect&confirm=rotate" data-opens="rotate-secret-dialog" aria-haspopup="dialog" id="rotate-secret" class="ai-btn">{% if pastes_secret %}Replace secret{% else %}Rotate secret{% endif %}</a>
+        </div>
+    {% elif pastes_secret %}
+        {% include "integrations/_paste_secret.html" with field_id="integration-paste" %}
+    {% else %}
+        <form method="post" action="{% url 'integrations:generate_secret' integration.id %}" class="flex flex-col gap-3">
+            {% csrf_token %}
+            {% if takes_token %}
+                <fieldset class="flex flex-col gap-2">
+                    <legend class="mb-1 text-xs font-semibold text-text-2">How deliveries prove it is them</legend>
+                    <label class="cw-choice"><input type="radio" name="verification" value="hmac" checked><span><span class="block font-semibold text-text">Signature</span><span class="block text-xs text-text-2">HMAC-SHA256 of the body in {{ signing.header }}.</span></span></label>
+                    <label class="cw-choice"><input type="radio" name="verification" value="token"><span><span class="block font-semibold text-text">Bearer token</span><span class="block text-xs text-text-2">For tools that cannot sign: sent in the Authorization header.</span></span></label>
+                </fieldset>
+            {% else %}
+                <input type="hidden" name="verification" value="hmac">
+            {% endif %}
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="submit" class="ai-btn ai-btn-primary">Generate secret</button>
+                <span class="text-xs text-text-2">Shown once. Paste it in {{ preset.name }}.</span>
+            </div>
+        </form>
+    {% endif %}
+</div>
+
+<div class="integration-section">
+    <h2 class="text-sm font-semibold text-text">3. In {{ preset.name }}</h2>
+    <ol class="list-decimal space-y-1 pl-5 text-[13px] text-text-2">
+        {% if preset.value == "sentry" %}
+            <li>In Sentry, open Settings → Developer Settings → New Internal Integration.</li>
+            <li>Paste the address above as the Webhook URL and tick Issue under Webhooks.</li>
+            <li>Copy the integration's Client Secret and paste it above.</li>
+        {% elif preset.value == "github_issues" %}
+            <li>In the repository, open Settings → Webhooks → Add webhook.</li>
+            <li>Paste the address, choose Content type application/json and paste the secret.</li>
+            <li>Under events, pick Let me select individual events → Issues.</li>
+        {% elif preset.value == "typeform" %}
+            <li>In the form, open Connect → Webhooks → Add a webhook.</li>
+            <li>Paste the address and, under Edit → Secret, paste the secret.</li>
+            <li>Send a test request from Typeform and check it under Deliveries.</li>
+        {% elif preset.value == "tally" %}
+            <li>In the form, open Integrations → Webhooks → Connect.</li>
+            <li>Paste the address and, under Signing secret, paste the secret.</li>
+            <li>Submit a test response and check it under Deliveries.</li>
+        {% else %}
+            <li>Send a POST with a JSON body to the address above.</li>
+            <li>Sign the raw body with HMAC-SHA256 and the secret, or send a bearer token.</li>
+            <li>Map its fields in the Mapping tab.</li>
+        {% endif %}
+    </ol>
+    <details class="ai-tech">
+        <summary>How Symban checks deliveries</summary>
+        <div>
+            <p>{% if is_token %}The bearer token in <code>Authorization</code>{% else %}HMAC-SHA256 of the raw body in <code>{{ signing.header }}</code> ({{ signing.encoding }}{% if signing.prefix %}, prefixed <code>{{ signing.prefix }}</code>{% endif %}){% endif %}. Repeats are dropped by {% if signing.delivery_id_header %}the <code>{{ signing.delivery_id_header }}</code> header{% elif signing.delivery_id_path %}<code>{{ signing.delivery_id_path }}</code> in the body{% endif %}, or by the body itself for 7 days.</p>
+            <p>Bodies over 256 KB and more than 60 deliveries a minute are refused. The body is never stored.</p>
+        </div>
+    </details>
+</div>

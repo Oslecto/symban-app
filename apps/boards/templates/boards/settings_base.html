@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load site_urls %}
+{% comment %}
+K409.1, a board's settings section (K409 prototype v2, alternative A, request 508): the
+layout every settings page of a board extends. From md up: a breadcrumb next to the
+brand (Settings › Boards › <board> › <page>; Settings since K419) and the section's own nav (‹ Boards, then General,
+Access, Card fields, Agents, Playbook and Integrations (K418), the current one with aria-current: "page" on the page
+itself, "true" on a page under it, as an agent's) beside content up to 720px.
+Below md the nav hides: the index (boards/settings.html) is the section's home, and each
+page goes back to it with "‹ <board> settings". The header's brand and avatar stay
+base.html's; only the header_brand block adds the breadcrumb.
+Blocks: section_title (the page's name; empty on the index), crumb (the breadcrumb after
+the board, boards/_crumb.html each), back (the phone's way back), settings_content.
+Params: board, section ("general", "access", "fields", "agents", "playbook", "keep_running" (K438), "integrations";
+none on the index), subpage (a page under the section's, as an agent's or an integration's).
+{% endcomment %}
+{% block title %}{% block section_title %}{% endblock %}{% if section %} · {% endif %}{{ board.name }} settings · Symban{% endblock %}
+{% block header_brand %}
+    {{ block.super }}
+    <nav aria-label="Breadcrumb" class="hidden min-w-0 items-center gap-1.5 border-l border-border pl-2.5 text-[13.5px] text-text-2 md:flex">
+        <a href="{% url 'core:settings' %}" class="hover:text-text hover:underline">Settings</a>
+        <span aria-hidden="true" class="text-text-3">›</span>
+        <a href="{% url 'boards:manage' %}" class="hover:text-text hover:underline">Boards</a>
+        <span aria-hidden="true" class="text-text-3">›</span>
+        {% if section %}
+            {% url 'boards:settings' board.pk as index_url %}
+            {% include "boards/_crumb.html" with label=board.name href=index_url %}
+            {% block crumb %}{% endblock %}
+        {% else %}
+            <span aria-current="page" class="truncate font-semibold text-text">{{ board.name }} settings</span>
+        {% endif %}
+    </nav>
+{% endblock %}
+{% block content %}
+<div class="mx-auto grid max-w-[1080px] gap-10 md:grid-cols-[13rem_minmax(0,1fr)]">
+    <nav aria-label="Settings of {{ board.name }}" class="hidden flex-col gap-0.5 self-start text-[13.5px] md:sticky md:top-4 md:flex">
+        <a href="{% url 'boards:manage' %}" class="rounded-[var(--radius-sm)] px-2.5 py-1 text-[13px] text-text-3 hover:text-text"><span aria-hidden="true">‹ </span>Boards</a>
+        <p class="px-2.5 pt-3 text-[11px] font-bold uppercase tracking-[.06em] text-text-3">Board settings</p>
+        <p class="truncate px-2.5 pb-2 text-[15px] font-bold text-text">{{ board.name }}</p>
+        {% url 'boards:settings_general' board.pk as href %}{% include "boards/_settings_nav_item.html" with label="General" name="general" %}
+        {% url 'boards:access' board.pk as href %}{% include "boards/_settings_nav_item.html" with label="Access" name="access" %}
+        {% url 'boards:card_fields' board.pk as href %}{% include "boards/_settings_nav_item.html" with label="Card fields" name="fields" %}
+        {% url 'agents:board_agents' board.pk as href %}{% include "boards/_settings_nav_item.html" with label="Agents" name="agents" %}
+        {% url 'playbooks:read' board.pk as href %}{% include "boards/_settings_nav_item.html" with label="Playbook" name="playbook" %}
+        {% url 'playbooks:keep_running' board.pk as href %}{% include "boards/_settings_nav_item.html" with label="Keep it running" name="keep_running" %}
+        {% url 'integrations:board' board.pk as href %}{% include "boards/_settings_nav_item.html" with label="Integrations" name="integrations" %}
+    </nav>
+    <section class="page-fade min-w-0 max-w-[720px] space-y-4">
+        {% block back %}
+        {% if section %}
+            <a href="{% url 'boards:settings' board.pk %}" class="inline-flex min-h-11 items-center text-[13px] font-medium text-text-2 hover:text-text md:hidden">‹ {{ board.name }} settings</a>
+        {% else %}
+            <a href="{% url 'boards:manage' %}" class="inline-flex min-h-11 items-center text-[13px] font-medium text-text-2 hover:text-text md:hidden">‹ Boards</a>
+        {% endif %}
+        {% endblock %}
+        {% block settings_content %}{% endblock %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% comment %}
+The Share tab of a public form (K135.3, K140 prototype screen 2): its link
+and iframe code with Copy (agents/copy.js), the sites allowed to frame it
+(update_integration; the page sends them as frame-ancestors, K135.2) and,
+folded, how spam is blocked. Params: integration, status, form_link,
+embed_code, origins_text, embed_error, sender_limit, sender_minutes,
+form_limit.
+{% endcomment %}<div class="integration-section">
+    <h2 class="text-sm font-semibold text-text">Link</h2>
+    <div class="cw-copy-row">
+        <label for="form-link" class="sr-only">Form link</label>
+        <input id="form-link" class="ai-input" value="{{ form_link }}" readonly>
+        <button type="button" class="ai-btn" data-copy="form-link">Copy</button>
+        <span id="form-link-copy-status" class="sr-only" role="status"></span>
+    </div>
+    <p class="text-xs text-text-2">{% if integration.enabled %}Anyone with the link can send a request.{% else %}It is off: the link says the form is closed.{% endif %}</p>
+</div>
+
+<div class="integration-section">
+    <h2 class="text-sm font-semibold text-text">Embed on your site</h2>
+    <div class="cw-copy-row items-start">
+        <label for="form-embed" class="sr-only">Embed code</label>
+        <textarea id="form-embed" class="ai-input form-embed-code" rows="3" readonly spellcheck="false">{{ embed_code }}</textarea>
+        <button type="button" class="ai-btn" data-copy="form-embed">Copy</button>
+        <span id="form-embed-copy-status" class="sr-only" role="status"></span>
+    </div>
+    <form method="post" action="{% url 'integrations:embed' integration.id %}" class="flex flex-col gap-2" novalidate>
+        {% csrf_token %}
+        {% if embed_error %}<p id="embed-error" role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] text-err">{{ embed_error }}</p>{% endif %}
+        <label for="form-origins" class="block text-xs font-semibold text-text-2">Sites allowed to embed it <span class="font-normal">(one per line)</span></label>
+        <textarea id="form-origins" name="embed_origins" rows="3" class="ai-input form-embed-code w-full" spellcheck="false" placeholder="https://example.com" aria-describedby="form-origins-hint{% if embed_error %} embed-error{% endif %}">{{ origins_text }}</textarea>
+        <p id="form-origins-hint" class="text-xs text-text-2">Only these sites can show the form. With none, only the link works.</p>
+        <div><button type="submit" class="ai-btn ai-btn-primary">Save sites</button></div>
+    </form>
+</div>
+
+<div class="integration-section">
+    <details class="form-spam">
+        <summary class="text-[13px] font-medium text-text">How Symban blocks spam</summary>
+        <p class="mt-2 text-[13px] text-text-2">Every request passes a Cloudflare Turnstile check on our server. One connection can send {{ sender_limit }} requests per {{ sender_minutes }} minutes, and the form takes at most {{ form_limit }} an hour. What gets through lands in {{ integration.column.name }} with no agent assigned.</p>
+    </details>
+</div>

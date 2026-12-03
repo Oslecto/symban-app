@@ -1,0 +1,5 @@
+{% comment %}
+Above a subtask's title in the modal (K54.4): "Subtask of K54 · 4/5 done",
+a link to the parent's modal. Empty (and hidden) for any other task, so the
+Parent block's answer and the live re-read can swap it in or out.
+{% endcomment %}<p id="task-breadcrumb"{% if oob %} hx-swap-oob="true"{% endif %} class="mb-1 text-[12.5px] empty:hidden">{% if task.breadcrumb %}<a href="{% url 'tasks:detail' task.parent.id %}" hx-get="{% url 'tasks:detail' task.parent.id %}" hx-target="#task-modal-slot" class="inline-flex items-center gap-1 rounded-sm font-medium text-accent hover:text-accent-hover hover:underline">{% include "tasks/_subtask_icon.html" with icon="sub" %}<span>{{ task.breadcrumb }}</span></a>{% endif %}</p>

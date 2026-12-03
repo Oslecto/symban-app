@@ -1,0 +1,30 @@
+{% comment %}
+The live list of the talk screen (K189.2): what the AI has built, read from
+the board on every check (apps/boards/domain/board_build.py). While a step
+is missing, it asks its own URL every 5 s with the tab visible, sending
+what it shows (seen): 204 while nothing changed, else this fragment again.
+The list itself is not a live region, so a redraw is not read out; what just
+got done goes, out of band, to #wl-build-news (talk.html).
+The redraw replaces this whole element; htmx gives the focus back to the
+element with the id the focused one had, so each button slot keeps one id
+(wl-build-back, wl-build-next) and a keyboard user stays where they were.
+{% endcomment %}{% load site_urls %}<div id="wl-build" class="wl-build"{% if not complete %} hx-get="{% url 'boards:welcome_talk' %}{{ check_url }}" hx-trigger="every 5s [document.visibilityState === 'visible']" hx-swap="outerHTML"{% endif %}>
+    <ol class="wl-steps">
+        {% for item in build_steps %}
+            <li class="wl-step{% if item.fresh %} wl-step-fresh{% endif %}" data-step="{% if item.done %}done{% else %}todo{% endif %}">
+                <span class="wl-check" aria-hidden="true">{% if item.done %}✓{% endif %}</span>
+                <span class="min-w-0"><span class="wl-step-label">{{ item.label }}</span><span class="sr-only">{% if item.done %} (done){% else %} (not yet){% endif %}</span>
+                    {% if forloop.counter == 1 and build %}<span class="wl-step-detail">{{ build.board_name }}: {{ build.stages|join:" → " }}</span>{% endif %}
+                    {% if forloop.counter == 2 and build.helpers %}<span class="wl-step-detail">{{ build.helpers|join:", " }}</span>{% endif %}
+                    {% if forloop.counter == 4 and build.first_card %}<span class="wl-step-detail"><a href="{% card_url build.board_id build.board_name build.first_card.task_id build.first_card.key build.first_card.title %}" class="wl-first-card"><code>{{ build.first_card.key }}</code> {{ build.first_card.title }} <span aria-hidden="true">→</span></a></span>{% endif %}
+                </span>
+            </li>
+        {% endfor %}
+    </ol>
+    {% if not complete %}<p class="wl-status"><span class="wl-dot" aria-hidden="true"></span><span>{% if build %}Your AI is still working… this list updates by itself.{% else %}Waiting for your board… this list updates by itself.{% endif %}</span></p>{% endif %}
+    <div class="wl-actions">
+        {% if app %}<a href="{% url 'boards:welcome_connect' %}?app={{ app.key|urlencode }}" id="wl-build-back" class="cw-btn">Back</a>{% else %}<a href="{% url 'boards:welcome' %}" id="wl-build-back" class="cw-btn">Back</a>{% endif %}
+        {% if build %}<a href="{% url 'boards:welcome_ready' %}?board={{ build.board_id }}" id="wl-build-next" class="cw-btn cw-btn-primary">See my board</a>{% else %}<a href="{% url 'boards:welcome_board' %}" id="wl-build-next" class="wl-link">Make a board myself instead</a>{% endif %}
+    </div>
+</div>
+{% if news %}<span hx-swap-oob="innerHTML:#wl-build-news">{{ news }}</span>{% endif %}

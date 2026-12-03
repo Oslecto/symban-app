@@ -1,0 +1,52 @@
+{% comment %}
+The task modal while its GET is on the way (K89.1). tasks/modal.js clones
+this <template> into #task-modal-slot on the click that opens a task, so the
+dialog shows in that same frame; the answer then replaces it. The shell and
+its grid share the classes of tasks/_modal.html (tasks/_modal_classes.html,
+K363) and the title copies tasks/_title_field.html,
+so the title stays where it is when the real one comes in. The close bar (K296)
+is the same as the modal's, so × does not jump. The key and title
+come from the task's card when it is on the board, else a bar holds their
+place; a subtask's card fills the breadcrumb line. The bars (.skeleton-bar,
+core/static/css/app.css) pulse unless the person prefers reduced motion.
+If the GET fails, the body says so ([data-skeleton-error], role=alert),
+with "Try again" unless the task is gone (404).
+{% endcomment %}{% load site_urls %}
+<template id="task-modal-skeleton">
+    <dialog id="task-modal" aria-labelledby="task-modal-key task-modal-title" tabindex="-1" data-skeleton data-board-url="{% board_url board.pk board.name %}"
+            class="{% include "tasks/_modal_classes.html" with part="dialog" %}">
+        <div class="task-modal-bar">
+            <span id="task-modal-key" class="task-modal-bar-key" data-skeleton-key></span>
+            <span class="task-modal-bar-title" aria-hidden="true" data-skeleton-title></span>
+            {% include "tasks/_modal_size_toggle.html" %}
+            <a href="{% board_url board.pk board.name %}" data-close aria-label="Close" class="task-modal-x">×</a>
+        </div>
+        <div class="px-5 pb-5 pt-1 sm:px-7 sm:pb-7">
+            <div data-modal-head>
+                <p class="mb-1 text-[12.5px]" data-skeleton-breadcrumb hidden><span class="inline-flex items-center gap-1 font-medium text-accent">{% include "tasks/_subtask_icon.html" with icon="sub" %}<span data-skeleton-parent></span></span></p>
+                <h2 id="task-modal-title" class="text-[22px] font-bold leading-[1.3] tracking-[-0.02em] [overflow-wrap:anywhere]"><span class="-mx-1.5 inline-block w-[calc(100%+12px)] px-1.5 py-1"><span data-skeleton-title><span class="skeleton-bar inline-block h-[0.8em] w-2/3 rounded-[var(--radius-sm)] bg-surface-2 align-middle"></span><span class="sr-only">Task</span></span></span></h2>
+            </div>
+            <div data-skeleton-body aria-busy="true">
+                <p class="mt-1 text-[13px]" aria-hidden="true"><span class="skeleton-bar inline-block h-[0.9em] w-32 rounded-[var(--radius-sm)] bg-surface-2 align-middle"></span></p>
+                <p class="sr-only" role="status">Loading task…</p>
+                <div class="{% include "tasks/_modal_classes.html" with part="grid" %}" aria-hidden="true">
+                    <div class="space-y-2.5">
+                        <span class="skeleton-bar block h-3 w-24 rounded-[var(--radius-sm)] bg-surface-2"></span>
+                        <span class="skeleton-bar block h-20 rounded-[var(--radius-sm)] bg-surface-2"></span>
+                        <span class="skeleton-bar block h-3 w-40 rounded-[var(--radius-sm)] bg-surface-2"></span>
+                        <span class="skeleton-bar block h-14 rounded-[var(--radius-sm)] bg-surface-2"></span>
+                    </div>
+                    <div class="space-y-2.5">
+                        <span class="skeleton-bar block h-3 w-20 rounded-[var(--radius-sm)] bg-surface-2"></span>
+                        <span class="skeleton-bar block h-8 rounded-[var(--radius-sm)] bg-surface-2"></span>
+                        <span class="skeleton-bar block h-8 rounded-[var(--radius-sm)] bg-surface-2"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4 space-y-3" data-skeleton-error hidden>
+                <p role="alert" class="rounded-[var(--radius-sm)] border border-err bg-err-soft px-3 py-2 text-[13px] font-medium text-err" data-skeleton-message></p>
+                <button type="button" data-retry class="rounded-[var(--radius-sm)] border border-border-input bg-surface px-3 py-1.5 text-[13px] font-semibold text-text hover:bg-surface-2">Try again</button>
+            </div>
+        </div>
+    </dialog>
+</template>

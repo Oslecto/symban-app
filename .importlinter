@@ -1,0 +1,460 @@
+[importlinter]
+root_packages =
+    apps
+    core
+    config
+include_external_packages = True
+; Imports under `if TYPE_CHECKING:` never run, so they are not dependencies.
+; This lets a use case type-hint a model it receives from a gateway
+; (create_board -> Board) without a per-file ignore_imports line, while a
+; runtime import of the same model still breaks the contract.
+exclude_type_checking_imports = True
+
+; Layers that do not exist yet are wrapped in parentheses (optional). Remove
+; the parentheses when the module appears so the contract becomes mandatory.
+[importlinter:contract:layers-boards]
+name = Layers within the boards app
+type = layers
+layers =
+    apps.boards.urls | apps.boards.routing
+    apps.boards.views | apps.boards.admin | apps.boards.consumers | (apps.boards.worker)
+    apps.boards.forms | apps.boards.usecases
+    apps.boards.gateways
+    apps.boards.models
+
+[importlinter:contract:layers-agents]
+name = Layers within the agents app
+type = layers
+layers =
+    apps.agents.urls
+    apps.agents.views | (apps.agents.admin) | (apps.agents.worker)
+    apps.agents.forms | apps.agents.usecases
+    apps.agents.gateways
+    apps.agents.models
+
+[importlinter:contract:layers-tasks]
+name = Layers within the tasks app
+type = layers
+layers =
+    apps.tasks.urls
+    apps.tasks.views | (apps.tasks.admin) | (apps.tasks.worker)
+    apps.tasks.forms | apps.tasks.usecases
+    apps.tasks.gateways
+    apps.tasks.models
+
+[importlinter:contract:layers-dispatches]
+name = Layers within the dispatches app
+type = layers
+layers =
+    (apps.dispatches.urls)
+    (apps.dispatches.views) | (apps.dispatches.admin) | apps.dispatches.worker
+    (apps.dispatches.forms) | apps.dispatches.usecases
+    apps.dispatches.gateways
+    apps.dispatches.models
+
+[importlinter:contract:layers-integrations]
+name = Layers within the integrations app
+type = layers
+layers =
+    (apps.integrations.urls)
+    (apps.integrations.views) | (apps.integrations.admin) | (apps.integrations.worker) | apps.integrations.checks
+    (apps.integrations.forms) | apps.integrations.usecases
+    apps.integrations.gateways
+    apps.integrations.models
+
+[importlinter:contract:layers-workspaces]
+name = Layers within the workspaces app
+type = layers
+layers =
+    apps.workspaces.urls
+    apps.workspaces.views | apps.workspaces.admin | apps.workspaces.worker
+    apps.workspaces.forms | apps.workspaces.usecases
+    apps.workspaces.gateways
+    apps.workspaces.models
+
+[importlinter:contract:layers-playbooks]
+name = Layers within the playbooks app
+type = layers
+layers =
+    apps.playbooks.urls
+    apps.playbooks.views | (apps.playbooks.admin) | (apps.playbooks.worker)
+    apps.playbooks.forms | apps.playbooks.usecases
+    apps.playbooks.gateways
+    apps.playbooks.models
+
+[importlinter:contract:layers-analytics]
+name = Layers within the analytics app
+type = layers
+layers =
+    apps.analytics.worker | apps.analytics.checks | apps.analytics.management
+    apps.analytics.usecases
+    apps.analytics.gateways
+    apps.analytics.models
+
+[importlinter:contract:no-direct-models]
+name = Only gateways, admin and migrations may import models (all other layers, core, config go through gateways)
+type = forbidden
+; Sources are listed by layer with a wildcard over the app segment, so a new
+; app is covered the moment its views/forms/worker/urls/usecases/domain module
+; exists — no edit here required. A wildcard that matches nothing is fine.
+; Everything outside gateways/admin/migrations that may hold code is a source:
+; if an app grows a new top-level layer module, add it to this list.
+source_modules =
+    apps.*.domain
+    apps.*.usecases
+    apps.*.forms
+    apps.*.views
+    apps.*.consumers
+    apps.*.routing
+    apps.*.worker
+    apps.*.management
+    apps.*.urls
+    core
+    config
+forbidden_modules =
+    apps.*.models
+allow_indirect_imports = True
+; Test files are co-located inside the source packages but legitimately need
+; to assert on persisted state — exempt them from the no-direct-models rule.
+; This list grows as we add more co-located tests that touch models; one line
+; per pair gives a clear audit trail of why each exception exists.
+ignore_imports =
+    ; K345: tests GET a board's or a card's friendly page by the id they made
+    apps.boards._page_helpers -> apps.boards.models
+    apps.boards._page_helpers -> apps.tasks.models
+    apps.agents.usecases.test_agent_tokens -> apps.agents.models
+    ; asserts the webhook URL and secret stored on the agent row
+    apps.agents.usecases.test_agent_webhook -> apps.agents.models
+    apps.agents.usecases.test_create_agent -> apps.agents.models
+    ; K109: asserts the name, color and revision stored on the agent row
+    apps.agents.usecases.test_update_agent -> apps.agents.models
+    ; K109: asserts archived_at, the unassignments, the withdrawn requests and
+    ; the published events as stored
+    apps.agents.usecases.test_archive_agent -> apps.agents.models
+    apps.agents.usecases.test_archive_agent -> apps.dispatches.models
+    apps.agents.usecases.test_archive_agent -> apps.tasks.models
+    ; K109 review: asserts no assignment or open request survives an archive race
+    apps.agents.usecases.test_archive_races -> apps.tasks.models
+    ; asserts that only hashes, labels and revocations of workspace tokens are stored
+    apps.agents.usecases.test_workspace_tokens -> apps.agents.models
+    ; K107: moves the approver of an OAuth connection out of its workspace
+    apps.agents.usecases.test_workspace_tokens -> apps.workspaces.models
+    apps.boards.usecases.test_create_board -> apps.boards.models
+    ; asserts the stored is_trigger flag of the column row
+    apps.boards.usecases.test_set_column_trigger -> apps.boards.models
+    ; K345: reads the stored payload's board and task URLs
+    apps.dispatches.usecases.test_payload_urls -> apps.dispatches.models
+    ; asserts the stored delivery row and the agent's status on the task
+    apps.dispatches.usecases.test_deliver_dispatch -> apps.dispatches.models
+    apps.dispatches.usecases.test_deliver_dispatch -> apps.tasks.models
+    ; asserts the routed delivery rows, the agents' untouched webhook settings
+    ; and that no agent status moved (K31.5.1)
+    apps.dispatches.usecases.test_workspace_routing -> apps.dispatches.models
+    apps.dispatches.usecases.test_workspace_routing -> apps.agents.models
+    apps.dispatches.usecases.test_workspace_routing -> apps.tasks.models
+    apps.dispatches.usecases.test_archived_board -> apps.agents.models
+    apps.dispatches.usecases.test_archived_board -> apps.dispatches.models
+    apps.dispatches.usecases.test_archived_board -> apps.tasks.models
+    ; asserts the business-event delivery rows published to the workspace webhook (K31.5.2)
+    apps.dispatches.usecases.test_publish_task_events -> apps.dispatches.models
+    apps.dispatches.usecases.test_publish_agent_changes -> apps.dispatches.models
+    ; K177: counts the workspace webhook rows, to prove a replayed archive_tasks queues none
+    apps.tasks.usecases.test_archive_tasks -> apps.dispatches.models
+    ; reads every stored webhook secret and Authorization value, to prove none is published
+    apps.dispatches.usecases.test_publish_agent_changes -> apps.agents.models
+    ; asserts the workspace webhook's health and that no agent status moved
+    apps.dispatches.usecases.test_deliver_workspace_dispatch -> apps.dispatches.models
+    apps.dispatches.usecases.test_deliver_workspace_dispatch -> apps.tasks.models
+    ; asserts the stored workspace webhook settings and deliveries, that no
+    ; agent webhook or task status moved (K31.6)
+    apps.dispatches.usecases.test_workspace_webhook_settings -> apps.dispatches.models
+    apps.dispatches.usecases.test_workspace_webhook_settings -> apps.agents.models
+    apps.dispatches.usecases.test_workspace_webhook_settings -> apps.tasks.models
+    ; K134.1: assert the stored integration rows and the processed-event rows
+    apps.integrations.usecases.test_create_integration -> apps.integrations.models
+    apps.integrations.usecases.test_create_integration -> apps.agents.models
+    apps.integrations.usecases.test_update_integration -> apps.integrations.models
+    apps.integrations.usecases.test_allow_sender -> apps.integrations.models
+    apps.integrations.usecases.test_allow_sender_race -> apps.integrations.models
+    apps.integrations.usecases.test_update_integration -> apps.agents.models
+    apps.integrations.usecases.test_set_integration_enabled -> apps.integrations.models
+    apps.integrations.usecases.test_preview_integration -> apps.integrations.models
+    ; K134.3: assert the stored deliveries, groups, secrets, the tasks a
+    ; delivery made and the dispatch its assignment woke
+    apps.integrations.usecases.test_ingest_delivery -> apps.integrations.models
+    apps.integrations.usecases.test_apply_delivery -> apps.integrations.models
+    apps.integrations.usecases.test_apply_delivery -> apps.tasks.models
+    apps.integrations.usecases.test_apply_delivery -> apps.dispatches.models
+    ; K157.5: a delivery racing an archive left no task and failed as archived
+    apps.integrations.usecases.test_archive_race -> apps.integrations.models
+    apps.integrations.usecases.test_archive_race -> apps.tasks.models
+    apps.integrations.usecases.test_generate_integration_secret -> apps.integrations.models
+    apps.integrations.usecases.test_paste_integration_secret -> apps.integrations.models
+    apps.integrations.usecases.test_sweep_integration_deliveries -> apps.integrations.models
+    ; K135.2: a form's sending writes one delivery, or none when refused,
+    ; and the worker makes its task with no agent
+    apps.integrations.usecases.test_send_form -> apps.integrations.models
+    apps.integrations.usecases.test_send_form -> apps.tasks.models
+    ; K136.1: assert the stored address token and the email deliveries
+    apps.integrations.usecases.test_issue_email_address -> apps.integrations.models
+    apps.integrations.usecases.test_receive_email -> apps.integrations.models
+    ; K136.2: assert the email's task, attachments, thread groups and that no
+    ; agent webhook went out
+    apps.integrations.usecases.test_apply_email_delivery -> apps.integrations.models
+    apps.integrations.usecases.test_apply_email_delivery -> apps.tasks.models
+    apps.integrations.usecases.test_apply_email_delivery -> apps.dispatches.models
+    apps.tasks.usecases.test_answer_approval -> apps.tasks.models
+    apps.tasks.usecases.test_assign_task -> apps.tasks.models
+    apps.tasks.usecases.test_create_task -> apps.tasks.models
+    apps.tasks.usecases.test_request_approval -> apps.tasks.models
+    ; asserts the processed-event row written next to the task
+    apps.tasks.usecases.test_create_task -> apps.agents.models
+    ; loads a column by id to build a task on it (K68)
+    apps.tasks.usecases.test_create_task -> apps.boards.models
+    apps.tasks.usecases.test_set_agent_status -> apps.tasks.models
+    ; asserts the stored title, description, column and position of the task
+    apps.tasks.usecases.test_update_task -> apps.tasks.models
+    ; asserts the stored description and the processed-event row (K34)
+    apps.tasks.usecases.test_set_checklist_item -> apps.tasks.models
+    apps.tasks.usecases.test_set_checklist_item -> apps.agents.models
+    apps.tasks.usecases.test_set_task_parent -> apps.tasks.models
+    apps.tasks.usecases.test_set_task_parent -> apps.agents.models
+    apps.tasks.usecases.test_set_task_dependencies -> apps.tasks.models
+    apps.tasks.usecases.test_move_blocked_task -> apps.tasks.models
+    apps.tasks.usecases.test_set_task_dependencies -> apps.agents.models
+    ; asserts the stored attachment row: key, size, sha256, uploader, removed_at (K85)
+    apps.tasks.usecases.test_add_attachment -> apps.tasks.models
+    apps.tasks.usecases.test_remove_attachment -> apps.tasks.models
+    ; K434: asserts the upload link row (digest, credential, used_at, attachment)
+    ; and moves the task, board or agent between issuing and using a link
+    apps.tasks.usecases.test_create_upload_link -> apps.tasks.models
+    apps.tasks.usecases.test_create_upload_link -> apps.agents.models
+    apps.tasks.usecases.test_upload_with_link -> apps.tasks.models
+    apps.tasks.usecases.test_upload_with_link -> apps.agents.models
+    apps.tasks.usecases.test_upload_with_link -> apps.boards.models
+    ; K107: asserts the connection row an approval writes
+    apps.oauth.usecases.test_approve_connection -> apps.agents.models
+    ; K107.3: asserts the revoked connection row and the listed ones
+    apps.oauth.usecases.test_oauth_connections -> apps.agents.models
+    ; K117: asserts the PasswordResetEmail rows a request writes (none when it may not)
+    apps.accounts.usecases.test_request_password_reset -> apps.accounts.models
+    ; K117: builds the rows a job sends from and asserts their sent_at claim
+    apps.accounts.usecases.test_send_password_reset_email -> apps.accounts.models
+    ; K117: asserts the purged and kept rows
+    apps.accounts.usecases.test_purge_password_reset_emails -> apps.accounts.models
+    ; K156.3: asserts the pending row (hash, address, expiry) and the login email
+    apps.accounts.usecases.test_request_email_change -> apps.accounts.models
+    apps.accounts.usecases.test_resend_email_change -> apps.accounts.models
+    apps.accounts.usecases.test_cancel_email_change -> apps.accounts.models
+    apps.accounts.usecases.test_confirm_email_change -> apps.accounts.models
+    ; K206: asserts the outbox row's sent_at and failed_at after each run
+    apps.analytics.usecases.test_send_event -> apps.analytics.models
+    ; K206.2: asserts the purged and kept rows and the sent_at the replay leaves
+    apps.analytics.usecases.test_sweep_outbox -> apps.analytics.models
+    ; K207: asserts the landing_viewed row a page view stores, or that none is stored
+    apps.analytics.usecases.test_record_page_view -> apps.analytics.models
+    core.test_page_views -> apps.analytics.models
+    ; K320: asserts the onboarding_step_viewed row a step stores, or that none is stored
+    apps.analytics.usecases.test_record_onboarding_step -> apps.analytics.models
+    core.test_onboarding_steps -> apps.analytics.models
+    ; K209: asserts the milestones and the one outbox row a first connection leaves
+    apps.analytics.usecases.test_record_agent_connected -> apps.analytics.models
+    ; K210: asserts the card_written rows each card write leaves and the milestone
+    apps.analytics.usecases.test_record_card_written -> apps.analytics.models
+    ; K274: asserts no milestone is claimed with analytics off, and sends the stored row
+    apps.analytics.usecases.test_workspace_group -> apps.analytics.models
+    ; asserts that exactly one Workspace/Membership exists after provisioning
+    apps.workspaces.usecases.test_get_current_workspace -> apps.workspaces.models
+    ; K166.1: asserts the workspace and memberships a sign-up makes (one, or none)
+    apps.workspaces.usecases.test_complete_signup -> apps.workspaces.models
+    apps.workspaces.usecases.test_complete_signup_race -> apps.workspaces.models
+    ; K158: asserts the stored tag, its creator and the links a delete removes
+    apps.tasks.usecases.test_create_tag -> apps.tasks.models
+    apps.tasks.usecases.test_update_tag -> apps.tasks.models
+    apps.tasks.usecases.test_delete_tag -> apps.tasks.models
+    apps.tasks.usecases.test_add_tag -> apps.tasks.models
+    apps.tasks.usecases.test_remove_tag -> apps.tasks.models
+    ; K257.2: asserts the stored field values and the processed event of a replay
+    apps.tasks.usecases.test_card_field_values -> apps.tasks.models
+    apps.tasks.usecases.test_card_field_values -> apps.agents.models
+    ; K322.2: asserts each email row's status, attempts and error after a
+    ; send, a replay or a sweep, and the opt-out a skip reads
+    apps.lifecycle.usecases.test_send_lifecycle_email -> apps.lifecycle.models
+    apps.lifecycle.usecases.test_sweep_lifecycle_emails -> apps.lifecycle.models
+
+[importlinter:contract:domain-pure-boards]
+name = Boards domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.boards.domain
+forbidden_modules =
+    django
+    apps.boards.models
+    apps.boards.gateways
+    apps.boards.usecases
+    apps.boards.admin
+
+[importlinter:contract:domain-pure-agents]
+name = Agents domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.agents.domain
+forbidden_modules =
+    django
+    apps.agents.models
+    apps.agents.gateways
+    apps.agents.usecases
+
+[importlinter:contract:domain-pure-tasks]
+name = Tasks domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.tasks.domain
+forbidden_modules =
+    django
+    apps.tasks.models
+    apps.tasks.gateways
+    apps.tasks.usecases
+
+[importlinter:contract:domain-pure-dispatches]
+name = Dispatches domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.dispatches.domain
+forbidden_modules =
+    django
+    apps.dispatches.models
+    apps.dispatches.gateways
+    apps.dispatches.usecases
+
+[importlinter:contract:domain-pure-analytics]
+name = Analytics domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.analytics.domain
+forbidden_modules =
+    django
+    apps.analytics.models
+    apps.analytics.gateways
+    apps.analytics.usecases
+
+[importlinter:contract:domain-pure-workspaces]
+name = Workspaces domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.workspaces.domain
+forbidden_modules =
+    django
+    apps.workspaces.models
+    apps.workspaces.gateways
+    apps.workspaces.usecases
+    apps.workspaces.admin
+
+[importlinter:contract:domain-pure-playbooks]
+name = Playbooks domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.playbooks.domain
+forbidden_modules =
+    django
+    apps.playbooks.models
+    apps.playbooks.gateways
+    apps.playbooks.usecases
+
+[importlinter:contract:domain-pure-integrations]
+name = Integrations domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.integrations.domain
+forbidden_modules =
+    django
+    apps.integrations.models
+    apps.integrations.gateways
+    apps.integrations.usecases
+
+[importlinter:contract:mcp-is-an-adapter]
+name = MCP tools reach other apps only through their use cases and domain (ADR-001)
+type = forbidden
+source_modules =
+    apps.mcp
+forbidden_modules =
+    apps.*.gateways
+    apps.*.models
+; A tool calls a use case, which calls a gateway, which imports models: that
+; chain is the point. Only direct imports from apps.mcp are forbidden.
+allow_indirect_imports = True
+ignore_imports =
+    ; the end-to-end agent scenario (#28) fakes the agent's webhook endpoint at
+    ; the gateway (CLAUDE.md, "Mock policy"): the one external thing it replaces
+    apps.mcp.test_agent_scenario -> apps.dispatches.gateways.webhook_gateway
+    ; K65: the workspace-write proof fakes the manager's webhook endpoint the same way
+    apps.mcp.test_optional_as_agent -> apps.dispatches.gateways.webhook_gateway
+    ; K135.2: seeds the public form's blocked-sendings counter the tool reads
+    ; (a cache, not the database: no factory can write it)
+    apps.mcp.tools.test_list_integration_deliveries -> apps.integrations.gateways.ratelimit_gateway
+    ; K209: asserts the milestone the first call naming an agent leaves (no
+    ; read use case exposes it: analytics state, not a user capability)
+    apps.mcp.test_agent_connected -> apps.analytics.models
+
+[importlinter:contract:layers-oauth]
+name = Layers within the oauth app
+type = layers
+layers =
+    apps.oauth.urls
+    apps.oauth.views | apps.oauth.worker
+    apps.oauth.usecases
+    apps.oauth.gateways
+
+[importlinter:contract:domain-pure-oauth]
+name = OAuth domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.oauth.domain
+forbidden_modules =
+    django
+    apps.oauth.gateways
+    apps.oauth.usecases
+    apps.oauth.views
+
+[importlinter:contract:layers-accounts]
+name = Layers within the accounts app
+type = layers
+layers =
+    apps.accounts.urls
+    apps.accounts.views | apps.accounts.worker | apps.accounts.checks
+    apps.accounts.forms | apps.accounts.usecases
+    apps.accounts.gateways
+    apps.accounts.models
+
+[importlinter:contract:domain-pure-accounts]
+name = Accounts domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.accounts.domain
+forbidden_modules =
+    django
+    apps.accounts.models
+    apps.accounts.gateways
+    apps.accounts.usecases
+    apps.accounts.views
+
+[importlinter:contract:layers-lifecycle]
+name = Layers within the lifecycle app
+type = layers
+layers =
+    apps.lifecycle.urls
+    apps.lifecycle.views | apps.lifecycle.worker
+    apps.lifecycle.usecases
+    apps.lifecycle.gateways
+    apps.lifecycle.models
+
+[importlinter:contract:domain-pure-lifecycle]
+name = Lifecycle domain is a leaf — no Django or other layer imports
+type = forbidden
+source_modules =
+    apps.lifecycle.domain
+forbidden_modules =
+    django
+    apps.lifecycle.models
+    apps.lifecycle.gateways
+    apps.lifecycle.usecases

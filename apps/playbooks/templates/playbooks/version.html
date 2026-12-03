@@ -1,0 +1,57 @@
+{% extends "boards/settings_base.html" %}
+{% load rich_text %}
+{% block title %}{{ doc.title }} version {{ change.revision.version }} · Symban{% endblock %}
+{% comment %}
+One version (K44.2): a unified line diff against the version before, or its
+full text, as a segmented control of plain links (K126). Added lines are
+--ok-soft with "+" and a spoken "Added"; removed ones --err-soft with "−"
+and "Removed": colour is never the only signal. Unchanged runs collapse
+into <details>. Restore creates a new version (nothing is deleted), so it
+asks no confirmation; it is based on the current version.
+{% endcomment %}
+{% comment %}K409.2, K409.3: in a board's settings, the breadcrumb after the board and no phone back link of the layout: the page has its own.{% endcomment %}
+{% block crumb %}{% for label, href in doc.crumbs %}{% include "boards/_crumb.html" %}{% endfor %}{% include "boards/_crumb.html" with label=doc.label href=doc.read_url %}{% include "boards/_crumb.html" with label="History" href=doc.history_url %}{% include "boards/_crumb.html" with label="Version" href="" %}{% endblock %}
+{% block back %}{% endblock %}
+{% block settings_content %}
+{% with revision=change.revision %}
+<div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0 space-y-1.5">
+        <a href="{{ doc.history_url }}" class="text-[13px] text-text-2 hover:text-text"><span aria-hidden="true">← </span>Back to history</a>
+        <h1 class="text-xl font-semibold tracking-[-0.02em] text-text">{{ doc.title }} · version {{ revision.version }}{% if change.is_current %} <span class="agent-badge agent-badge-current align-middle">Current</span>{% endif %}</h1>
+        {% include "playbooks/_meta.html" %}
+    </div>
+    {% if not change.is_current %}
+        <form method="post" action="{{ doc.history_url }}{{ revision.version }}/restore/">
+            {% csrf_token %}
+            <input type="hidden" name="base_version" value="{{ change.current_version }}">
+            <button type="submit" class="ai-btn">Restore this version</button>
+        </form>
+    {% endif %}
+</div>
+<nav aria-label="Version views" class="doc-seg">
+    <a href="{{ doc.history_url }}{{ revision.version }}/"{% if not full %} aria-current="page"{% endif %}>Changes</a>
+    <a href="{{ doc.history_url }}{{ revision.version }}/?view=full"{% if full %} aria-current="page"{% endif %}>Full text</a>
+</nav>
+{% if full %}
+    {% if revision.content %}<div class="doc-card"><div class="md doc-text">{{ revision.content|markdown }}</div></div>{% else %}<p class="text-[13px] text-text-3">This version is empty.</p>{% endif %}
+{% else %}
+    <p class="text-[13px] text-text-3">{% if revision.version == 1 %}Changes against an empty {{ doc.noun }}.{% else %}Changes against version {{ revision.version|add:"-1" }}.{% endif %}</p>
+    {% if change.hunks %}
+        <div class="doc-diff overflow-hidden rounded-[var(--radius)] border border-border bg-surface font-mono text-[12.5px] leading-[1.55] text-text">
+            {% for hunk in change.hunks %}
+                {% if hunk.kind == "same" %}
+                    <details class="border-y border-border bg-surface-2 first:border-t-0 last:border-b-0">
+                        <summary class="cursor-pointer px-3 py-1 font-sans text-xs text-text-2">{{ hunk.lines|length }} unchanged line{{ hunk.lines|length|pluralize }}</summary>
+                        {% for line in hunk.lines %}<div class="doc-line px-3"><span aria-hidden="true" class="mr-2 inline-block w-3 text-text-3"> </span>{{ line }}</div>{% endfor %}
+                    </details>
+                {% else %}
+                    {% for line in hunk.lines %}<div class="doc-line px-3 {% if hunk.kind == 'added' %}bg-ok-soft{% else %}bg-err-soft{% endif %}"><span aria-hidden="true" class="mr-2 inline-block w-3 font-bold {% if hunk.kind == 'added' %}text-ok{% else %}text-err{% endif %}">{% if hunk.kind == 'added' %}+{% else %}−{% endif %}</span><span class="sr-only">{% if hunk.kind == 'added' %}Added: {% else %}Removed: {% endif %}</span>{{ line }}</div>{% endfor %}
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-[13px] text-text-3">No line changed.</p>
+    {% endif %}
+{% endif %}
+{% endwith %}
+{% endblock %}

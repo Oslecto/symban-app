@@ -1,0 +1,7 @@
+{
+  "user_id": 41,
+  "workspace": {"id": 7, "name": "Acme"},
+  "email": "person@example.com",
+  "method": "public",
+  "at": "2026-11-22T15:04:05+00:00"
+}

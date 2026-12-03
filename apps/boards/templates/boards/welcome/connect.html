@@ -1,0 +1,54 @@
+{% extends "boards/welcome/_layout.html" %}
+{% load rich_text %}
+{% block title %}Add Symban to {{ app.target }} · Symban{% endblock %}
+{% comment %}
+Step 2: the address and that app's steps, from
+apps/agents/domain/connect_apps.py (the one place they live, as in Connect
+AI, K121). The page checks its own URL every 5 s while the tab is visible:
+204 until the workspace has a connection, then _connected.html.
+{% endcomment %}
+{% block screen %}
+<div class="space-y-2">
+    <h1 id="wl-title" tabindex="-1" class="wl-h1">Add Symban to {{ app.target }}</h1>
+    <p class="wl-lead">It takes a minute. {{ app.target|capfirst }} can then read and update your boards. You approve it once.</p>
+</div>
+{% if address %}
+    <div>
+        <label for="wl-address" class="mb-1 block text-xs font-semibold text-text-2">Your Symban address</label>
+        <div class="cw-copy-row">
+            <input id="wl-address" readonly value="{{ address }}" class="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-input bg-surface px-2.5 py-1.5 font-[family-name:var(--mono)] text-xs text-text">
+            <button type="button" data-copy="wl-address" class="cw-btn cw-btn-primary">Copy</button>
+        </div>
+        <span id="wl-address-copy-status" class="sr-only" role="status" aria-live="polite"></span>
+    </div>
+    {% for place in app.places %}
+        <div class="space-y-2">
+            {% if app.places|length > 1 %}<h2 class="text-sm font-semibold text-text">On {{ place.label }}</h2>{% endif %}
+            <div class="md cw-steps">{{ place.steps|markdown }}</div>
+            {% if place.note %}<p class="cw-note">{{ place.note }}</p>{% endif %}
+        </div>
+    {% endfor %}
+    <p class="text-[13.5px] text-text-2">{{ app.target|capfirst }} then opens a Symban page. Click <strong class="font-semibold text-text">Approve</strong>.</p>
+    <p id="wl-connect-status" class="wl-status" role="status">{% if connected %}{% include "boards/welcome/_connected_status.html" %}{% else %}<span class="wl-dot" aria-hidden="true"></span><span>Waiting for {{ app.target }}… this page updates by itself.</span>{% endif %}</p>
+    {% if connected %}
+        {% include "boards/welcome/_connect_next.html" %}
+    {% else %}
+        <div class="wl-actions" hx-get="{{ request.get_full_path }}" hx-trigger="every 5s [document.visibilityState === 'visible']" hx-swap="outerHTML">
+            <a href="{% url 'boards:welcome' %}?app={{ app.key|urlencode }}" class="cw-btn">Back</a>
+            <a href="{% url 'boards:welcome_talk' %}?app={{ app.key|urlencode }}" class="wl-link">I've done it</a>
+        </div>
+    {% endif %}
+{% else %}
+    <p class="cw-note">Signing in from an AI app is turned off here. Use an access key instead, or ask whoever runs Symban to turn it on.</p>
+    <div class="wl-actions">
+        <a href="{% url 'boards:welcome' %}?app={{ app.key|urlencode }}" class="cw-btn">Back</a>
+        <a href="{% url 'agents:connect' %}" class="cw-btn cw-btn-primary">Create an access key</a>
+    </div>
+{% endif %}
+{% if address %}
+    <details class="wl-more">
+        <summary>My app asks for a key instead</summary>
+        <p class="mt-2 text-[13px] text-text-2">Some apps can't sign in. Create an access key for them in <a href="{% url 'agents:connect' %}" class="wl-link">Connect AI</a>.</p>
+    </details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% comment %}K419: the Settings hub's nav, from md up: the workspace's pages, then You › Account settings. Params: current (the page's name, none on the index), subpage (a page under it, as a team).{% endcomment %}
+<nav aria-label="Settings" class="hidden flex-col gap-0.5 self-start text-[13.5px] md:sticky md:top-4 md:flex">
+    <p class="px-2.5 pb-1.5 text-[11px] font-bold uppercase tracking-[.06em] text-text-3">Workspace</p>
+    {% url 'boards:manage' as href %}{% include "boards/_settings_nav_item.html" with label="Boards" name="boards" section=current %}
+    {% url 'workspaces:members' as href %}{% include "boards/_settings_nav_item.html" with label="Members" name="members" section=current %}
+    {% url 'workspaces:teams' as href %}{% include "boards/_settings_nav_item.html" with label="Teams" name="teams" section=current %}
+    {% url 'agents:connect' as href %}{% include "boards/_settings_nav_item.html" with label="Connect AI" name="connect" section=current %}
+    <p class="px-2.5 pb-1.5 pt-3.5 text-[11px] font-bold uppercase tracking-[.06em] text-text-3">You</p>
+    {% url 'accounts:account' as href %}{% include "boards/_settings_nav_item.html" with label="Account settings" name="account" section=current %}
+</nav>

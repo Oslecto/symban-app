@@ -1,0 +1,25 @@
+{% load site_urls %}{% comment %}
+The switcher's board list. Rendered inside the page and, filtered, by the htmx
+search (switcher_options_view). Links, not a listbox: a board is a place to go.
+Each board shows how many of its tasks are waiting on you (#24) and a padlock when
+private; the private boards of a leader's team they are not on come under "Leader
+access" (K398.5), and an Owner's boards nothing else opens for them last, under "Owner
+access" (K395.6).
+{% endcomment %}
+{% for item, waiting_count in boards %}
+    {% include "boards/_switcher_option.html" %}
+{% empty %}
+    {% if not owner_boards and not leader_boards %}<li class="p-2.5 text-[13px] text-text-3">No boards found</li>{% endif %}
+{% endfor %}
+{% if leader_boards %}
+    <li class="px-2 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[.05em] text-text-3" aria-hidden="true">Leader access</li>
+    {% for item, waiting_count in leader_boards %}
+        {% include "boards/_switcher_option.html" with leader=True %}
+    {% endfor %}
+{% endif %}
+{% if owner_boards %}
+    <li class="px-2 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[.05em] text-text-3" aria-hidden="true">Owner access</li>
+    {% for item, waiting_count in owner_boards %}
+        {% include "boards/_switcher_option.html" with owner=True %}
+    {% endfor %}
+{% endif %}

@@ -1,0 +1,18 @@
+{% comment %}
+An agent's row on its board's Agents (K121.4, K409.2): avatar, name, its
+badges ("Old key": a K64 agent token still works; "Notifications": it
+manages the workspace webhook) and the start of its role as one line of
+plain text. The whole row is a link to the agent's page.
+Params: agent (AgentCard), role (RoleExcerpt or None), board, workspace_webhook.
+{% endcomment %}{% load rich_text %}<a id="agent-{{ agent.id }}" href="{% url 'agents:agent' board.pk agent.id %}" class="agent-row">
+    {% include "tasks/_avatar.html" with agent=True initials=agent.name|first|upper color=agent.color image_id=agent.image_id signal=None size="h-8 w-8 text-sm" radius="rounded-[9px]" %}
+    <span class="min-w-0">
+        <span class="flex flex-wrap items-center gap-1.5">
+            <strong class="truncate text-[13.5px] font-semibold text-text">{{ agent.name }}</strong>
+            {% if agent.token_prefix %}<span data-badge class="agent-badge">Old key</span>{% endif %}
+            {% if workspace_webhook and workspace_webhook.manager_agent_id == agent.id %}<span data-badge class="agent-badge">Notifications</span>{% endif %}
+        </span>
+        <span class="block truncate text-[12.5px] text-text-2">{% if role %}{{ role.text|markdown|striptags }}{% else %}No role yet{% endif %}</span>
+    </span>
+    <span class="text-lg text-text-2" aria-hidden="true">›</span>
+</a>

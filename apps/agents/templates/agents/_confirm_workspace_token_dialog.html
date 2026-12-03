@@ -1,0 +1,28 @@
+{% comment %}
+Confirmation for an action that breaks one access key (K31.1) or connected
+app (K107), K121.2 copy. The title is "<title_verb> <title_subject>?".
+Params: token, kind (disconnect|replace|delete), action (POST url),
+title_verb, title_subject, body, confirm, and tone="accent" for an action
+that hands back a replacement (Replace) instead of the default red.
+Same pattern as _confirm_token_dialog.html: Cancel first, so a stray Enter
+does nothing.
+{% endcomment %}
+<dialog id="confirm-ws-{{ kind }}-{{ token.id }}" role="alertdialog" aria-modal="true"
+        aria-labelledby="confirm-ws-{{ kind }}-{{ token.id }}-title" aria-describedby="confirm-ws-{{ kind }}-{{ token.id }}-body"
+        class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[var(--radius)] border border-border bg-surface p-5 text-text shadow-[var(--shadow-lg)] backdrop:bg-black/40">
+    <h2 id="confirm-ws-{{ kind }}-{{ token.id }}-title" class="text-sm font-semibold">{{ title_verb }} {{ title_subject }}?</h2>
+    <p id="confirm-ws-{{ kind }}-{{ token.id }}-body" class="mt-2 text-[13px] text-text-2">{{ body }}</p>
+    <div class="mt-4 flex justify-end gap-2">
+        <form method="dialog">
+            <button type="submit" autofocus class="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-[7px] text-[13px] font-medium text-text hover:border-border-strong">Cancel</button>
+        </form>
+        <form method="post" action="{{ action }}">
+            {% csrf_token %}
+            {% if tone == "accent" %}
+                <button type="submit" class="rounded-[var(--radius-sm)] border border-accent bg-accent px-3 py-[7px] text-[13px] font-medium text-accent-text">{{ confirm }}</button>
+            {% else %}
+                <button type="submit" class="rounded-[var(--radius-sm)] border border-err bg-err px-3 py-[7px] text-[13px] font-medium text-err-text">{{ confirm }}</button>
+            {% endif %}
+        </form>
+    </div>
+</dialog>

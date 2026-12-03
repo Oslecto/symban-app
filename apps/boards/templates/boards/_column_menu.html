@@ -1,0 +1,66 @@
+{% comment %}
+The column menu (#13): rename, move left/right, remove. A <details data-menu>
+like the avatar menu, so it opens with click, Enter or Space and menu.js
+closes it on Esc (focus back on its button) or a click elsewhere. Each form
+posts with htmx and swaps #board-content (boards/columns.js); without JS it
+reloads the board. data-focus-after names what gets focus after the swap.
+Params: item (ColumnView), board.
+Not `relative`: the panel hangs from the right edge of the column header
+(its `relative` row in _board_content.html), not from the ⋯ button, which
+sits right after a short name. From the button, 256px to the left went past
+the first column and the board's scroll cut it (K351); from the header it
+stays inside the column (260px or wider), the first and the last alike.
+{% endcomment %}
+{% with column=item.column %}
+<details class="flex-none" data-menu data-column-menu="{{ column.pk }}">
+    <summary id="column-menu-{{ column.pk }}" aria-label="Column actions: {{ column.name }}" title="Column actions"
+             class="grid h-6 w-6 cursor-pointer list-none place-items-center rounded-[var(--radius-sm)] text-text-3 hover:bg-surface hover:text-text [&::-webkit-details-marker]:hidden [[open]>&]:bg-surface">
+        <span aria-hidden="true">⋯</span>
+    </summary>
+    <div class="absolute right-0 top-full z-20 mt-1 w-64 space-y-3 rounded-[var(--radius)] border border-border bg-surface p-3 text-[13px] shadow-[var(--shadow-lg)]">
+        <form method="post" action="{% url 'boards:rename_column' column.pk %}{{ view_query }}" hx-post="{% url 'boards:rename_column' column.pk %}{{ view_query }}" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" data-column-action data-focus-after="#column-menu-{{ column.pk }}" class="space-y-1.5">
+            {% csrf_token %}
+            <label for="rename-column-{{ column.pk }}" class="block text-xs font-semibold text-text-2">Name</label>
+            <div class="flex gap-1.5">
+                <input id="rename-column-{{ column.pk }}" name="name" value="{{ column.name }}" maxlength="80" autocomplete="off" required
+                       class="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2 py-[5px] text-[13px] text-text">
+                <button type="submit" class="flex-none rounded-[var(--radius-sm)] border border-border px-2.5 py-[5px] text-xs font-medium text-text hover:border-border-strong">Rename</button>
+            </div>
+        </form>
+        {% if item.order_left or item.order_right %}
+            <div class="flex gap-1.5 border-t border-border pt-3">
+                {% if item.order_left %}
+                    <form method="post" action="{% url 'boards:reorder_columns' board.pk %}{{ view_query }}" hx-post="{% url 'boards:reorder_columns' board.pk %}{{ view_query }}" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" data-column-action data-focus-after="#column-menu-{{ column.pk }}" class="flex-1">
+                        {% csrf_token %}
+                        <input type="hidden" name="column_ids" value="{{ item.order_left }}">
+                        <button type="submit" class="w-full rounded-[var(--radius-sm)] border border-border px-2 py-[5px] text-xs font-medium text-text hover:border-border-strong"><span aria-hidden="true">← </span>Move left</button>
+                    </form>
+                {% endif %}
+                {% if item.order_right %}
+                    <form method="post" action="{% url 'boards:reorder_columns' board.pk %}{{ view_query }}" hx-post="{% url 'boards:reorder_columns' board.pk %}{{ view_query }}" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" data-column-action data-focus-after="#column-menu-{{ column.pk }}" class="flex-1">
+                        {% csrf_token %}
+                        <input type="hidden" name="column_ids" value="{{ item.order_right }}">
+                        <button type="submit" class="w-full rounded-[var(--radius-sm)] border border-border px-2 py-[5px] text-xs font-medium text-text hover:border-border-strong">Move right<span aria-hidden="true"> →</span></button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+        <div class="border-t border-border pt-3">
+            {% if item.others %}
+                <form method="post" action="{% url 'boards:remove_column' column.pk %}{{ view_query }}" hx-post="{% url 'boards:remove_column' column.pk %}{{ view_query }}" hx-target="#board-content" hx-select="#board-content" hx-swap="outerHTML" data-column-action data-focus-after="#add-column" class="space-y-1.5">
+                    {% csrf_token %}
+                    {% if item.removal_target_label %}
+                        <label for="remove-target-{{ column.pk }}" class="block text-xs font-semibold text-text-2">{{ item.removal_target_label }}</label>
+                        <select id="remove-target-{{ column.pk }}" name="target_column_id" class="w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2 py-[5px] text-[13px] text-text">
+                            {% for other in item.others %}<option value="{{ other.pk }}">{{ other.name }}</option>{% endfor %}
+                        </select>
+                    {% endif %}
+                    <button type="submit" class="w-full rounded-[var(--radius-sm)] border border-err bg-surface px-2.5 py-[5px] text-xs font-medium text-err hover:bg-err-soft">Remove column {{ column.name }}</button>
+                </form>
+            {% else %}
+                <p class="text-xs text-text-3">A board needs at least one column.</p>
+            {% endif %}
+        </div>
+    </div>
+</details>
+{% endwith %}
