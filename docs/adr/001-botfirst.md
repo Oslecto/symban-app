@@ -100,7 +100,8 @@ decision by the owner.
   agent token acts as its own agent; a workspace token acts as no agent,
   so the workspace webhook gets `actor: null` and `change.credential`, and
   the `event_id` replay is keyed by that token. Since K395.7 an agent token
-  creates no board: an MCP board is private to the credential's person.
+  creates no board: an MCP board's creator and first member is the
+  credential's person.
   Every other write still requires `as_agent` (K31.2). These two writes keep no timeline (#100),
   so no activity entry goes without an actor. Details in
   [docs/mcp.md](../mcp.md#workspace-writes-without-as_agent-k65).
@@ -287,7 +288,8 @@ decision by the owner.
   or a private one whose team's leaders open it).
 - **What MCP keeps:** the filter. Every tool answers with the boards the
   credential's person opens (K395.2, K395.3), and `create_board` makes a
-  private board for that person (K395.7).
+  board for that person (K395.7), open to the workspace (K452: the same
+  default as the page; it was private until then).
 - **Why: access**, as for Workspace people above: a leaked token must not
   open a private board to itself or to others. The owner on K395 (comment
   21172: "vamos fazer hoje só pela interface"), confirmed in approval
@@ -309,8 +311,8 @@ decision by the owner.
   (`workspaces.list_member_teams`, read only).
 - **What MCP keeps:** the filter. A Team board opens to its team and a
   team's leaders open every board of it, through the same check every
-  tool already applies (K398.1); `create_board` still makes a private
-  board (K395.7).
+  tool already applies (K398.1); `create_board` makes a workspace board
+  with no team (K452).
 - **Why: access**, as for Board access above: who is in a team decides
   who opens its boards, so a leaked token must not join a team. The owner on
   K395 (comment 21172, approval #449 decision 9), confirmed for the Teams

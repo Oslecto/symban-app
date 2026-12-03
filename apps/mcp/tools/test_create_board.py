@@ -92,20 +92,23 @@ class TestCreateBoard:
         assert second == first
         assert first["board"]["key_prefix"] == "PIPE"
 
-    def test_the_board_is_private_to_the_connections_person(self) -> None:
+    def test_the_board_opens_to_the_workspace_with_the_connections_person_as_creator(
+        self,
+    ) -> None:
+        # K452: the workspace by default, as on the page; it was private (K395.7).
         agent = AgentFactory.create()
         auth = _as(agent)
-        owner = _as(agent, Role.OWNER)
         other = _as(agent)
 
         board_id = create_board.TOOL.handler(agent, auth, ARGUMENTS)["board"]["id"]
 
         (board,) = list_boards.execute(agent.workspace_id, "Pipeline", within=None)
-        assert (board.visibility, board.created_by_id) == (BoardVisibility.PRIVATE, auth.person_id)
+        assert (board.visibility, board.created_by_id) == (
+            BoardVisibility.WORKSPACE,
+            auth.person_id,
+        )
         assert _members(auth, board_id) == [auth.person_id]
-        # The Owners open it too ("Owner access"); another member does not.
-        assert _reaches(owner, board_id)
-        assert not _reaches(other, board_id)
+        assert _reaches(other, board_id)
 
     def test_a_workspace_token_without_an_agent_makes_its_person_the_member(self) -> None:
         membership = MembershipFactory.create()

@@ -16,7 +16,8 @@ class BoardData:
     template: str = DEFAULT_TEMPLATE
     # K68: blank means the default, the first letter of the name.
     key_prefix: str = ""
-    # K395.6: who opens it; the page asks, the MCP gives no choice (K395.7).
+    # K395.6: who opens it; the page asks, the MCP gives no choice (K395.7):
+    # its boards open to the workspace (K452).
     visibility: BoardVisibility = BoardVisibility.WORKSPACE
     # K398.5: its team (Team needs one, Private may have one); the page
     # asks, the MCP gives none.

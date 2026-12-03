@@ -46,8 +46,8 @@ def _create_board(
 TOOL = WorkspaceWriteTool(
     name="create_board",
     description=(
-        "Create a board, private to the person behind your connection (an agent token cannot). "
-        "Its page opens it to others. template: first columns (list_board_templates). key_prefix: card keys, fixed."
+        "Create a board, open to the workspace, made by the person behind your connection "
+        "(an agent token cannot). template: first columns (list_board_templates). key_prefix: card keys, fixed."
     ),
     input_schema=with_optional_as_agent(
         {

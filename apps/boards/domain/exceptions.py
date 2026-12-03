@@ -197,9 +197,9 @@ class TooManyWatches(BoardError):
 
 
 class BoardNeedsAPerson(BoardError):
-    """A board created over MCP is private to the person behind the
-    credential (K395.7): an agent token, or a workspace credential whose
-    person is gone from the workspace, has nobody to make its member."""
+    """A board created over MCP has the person behind the credential as
+    its creator and first member (K395.7): an agent token, or a workspace
+    credential whose person is gone from the workspace, has nobody."""
 
     def __init__(self) -> None:
         super().__init__("Create the board on the page or from a person's connection.")
